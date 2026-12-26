@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Bolão FBN — Campeonato Brasileiro Série A 2027 (v70 — Correção do Seletor no Menu Mobile)</title>
+<title>Bolão FBN — Campeonato Brasileiro Série A 2027 (v71 — Config. Admin Unificadas, Avisos Globais e Versão no Login)</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script>
 if(window.tailwind){
@@ -378,6 +378,7 @@ document.addEventListener('DOMContentLoaded',marcaTema);
       <div class="w-12 h-12 mx-auto mb-2 rounded-2xl bg-white/15 flex items-center justify-center text-2xl">🔐</div>
       <h2 class="text-lg font-bold tracking-tight">Bolão FBN — Brasileirão 2027</h2>
       <p class="text-xs text-white/80 mt-0.5">Acesso em nuvem • Login protegido</p>
+      <div id="login-version-badge" class="inline-flex items-center gap-1.5 mt-2 px-2.5 py-0.5 rounded-full bg-white/15 text-[11px] font-bold tracking-wide">v71</div>
     </div>
     <form id="login-form" onsubmit="event.preventDefault();doCloudLogin();" class="p-6 space-y-3.5 text-xs">
       <div>
@@ -7165,6 +7166,7 @@ async function doCloudLogout() {
   const overlay = document.getElementById("login-overlay");
   if (overlay) overlay.classList.remove("hidden");
   populateLoginForm();
+applyLoginVersionBadge_v71();
 }
 
 function openAccountModal() {
@@ -10938,6 +10940,231 @@ renderActiveTab = function() {
     }
   };
 })();
+
+
+// ===================== v71: CONFIG ADMIN UNIFICADAS, AVISOS GLOBAIS & VERSÃO NO LOGIN =====================
+const APP_VERSION_LABEL_V71 = "v71";
+
+function isAdminUser_v71() {
+  if (!_auth || !_auth.loggedIn || !_auth.user) return false;
+  if (_auth.user.role === "admin") return true;
+  const cached = Array.isArray(_auth.usersCache) ? _auth.usersCache : [];
+  const match = cached.find(u =>
+    (u.id && _auth.user.id && String(u.id) === String(_auth.user.id)) ||
+    (u.username && _auth.user.username && normStr(u.username) === normStr(_auth.user.username))
+  );
+  return Boolean(match && match.role === "admin");
+}
+
+function getSharedWelcomeNoticeConfig_v71() {
+  const cfg = (state && state.welcomeNoticeConfig && typeof state.welcomeNoticeConfig === "object")
+    ? state.welcomeNoticeConfig
+    : {};
+  return {
+    enabled: cfg.enabled !== false,
+    title: String(cfg.title || "Avisos do Bolão"),
+    message: String(cfg.message || ""),
+    showPendingUploads: cfg.showPendingUploads !== false,
+    updatedAt: String(cfg.updatedAt || ""),
+    updatedBy: String(cfg.updatedBy || "")
+  };
+}
+
+function applyLoginVersionBadge_v71() {
+  const badge = document.getElementById("login-version-badge");
+  if (badge) badge.textContent = APP_VERSION_LABEL_V71;
+  const hdr = document.querySelector("#login-overlay h2");
+  if (hdr && !hdr.textContent.includes(APP_VERSION_LABEL_V71)) {
+    hdr.textContent = `Bolão FBN — Brasileirão 2027 (${APP_VERSION_LABEL_V71})`;
+  }
+}
+
+// Garante que apenas o tema de cores fique individual por usuário; avisos iniciais são globais (compartilhados)
+const _origBuildWelcomeNoticesHtml = typeof buildWelcomeNoticesHtml === "function" ? buildWelcomeNoticesHtml : null;
+buildWelcomeNoticesHtml = function() {
+  const shared = getSharedWelcomeNoticeConfig_v71();
+  if (!shared.enabled) {
+    return `
+      <div class="space-y-4">
+        <div class="p-3.5 rounded-2xl bg-blue-50 border border-blue-200 text-blue-950 font-bold text-sm">
+          Olá ${escapeHtml(getOperatorName())} seja bem vindo
+        </div>
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-slate-600 text-xs">
+          Os avisos iniciais estão desativados para todos os usuários.
+        </div>
+        <div class="flex justify-end pt-1">
+          <button type="button" onclick="closeWelcomeNoticesModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-semibold hover:bg-slate-900">Fechar</button>
+        </div>
+      </div>
+    `;
+  }
+  const baseHtml = _origBuildWelcomeNoticesHtml ? _origBuildWelcomeNoticesHtml() : "";
+  if (!shared.message) return baseHtml;
+  const customBlock = `
+    <div class="p-3.5 rounded-2xl bg-blue-50/80 border border-blue-200 text-blue-950 text-xs space-y-1 mb-3">
+      <div class="font-bold text-sm">${escapeHtml(shared.title || "Avisos do Bolão")}</div>
+      <div class="whitespace-pre-line">${escapeHtml(shared.message)}</div>
+    </div>
+  `;
+  return baseHtml.replace('<div class="space-y-2">', '<div class="space-y-2">' + customBlock);
+};
+
+// Central unificada de Configurações Gerais + Avisos Iniciais (somente administradores; altera para todos)
+function openAdminGeneralSettingsModal_v71() {
+  if (!isAdminUser_v71()) {
+    toast("Acesso restrito a administradores.", "err");
+    return;
+  }
+  const gdriveCfg = typeof getGoogleDriveConfig === "function" ? getGoogleDriveConfig() : {};
+  const noticeCfg = getSharedWelcomeNoticeConfig_v71();
+  const waTpl = (() => { try { return localStorage.getItem(WA_MSG_TEMPLATE_KEY) || ""; } catch (e) { return ""; } })();
+  const waStandingsTpl = (() => { try { return localStorage.getItem(WA_STANDINGS_MSG_TEMPLATE_KEY) || ""; } catch (e) { return ""; } })();
+
+  openModal("⚙️ Configurações Gerais & Avisos Iniciais (Admin)", `
+    <div class="space-y-4 text-xs">
+      <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950">
+        <strong>Escopo global:</strong> alterações feitas aqui aplicam-se a <strong>todos os usuários</strong> na nuvem. Apenas a escolha de tema de cores permanece individual por usuário.
+      </div>
+
+      <div class="p-3.5 rounded-xl bg-white border border-slate-200 space-y-2.5">
+        <div class="font-bold text-slate-800 text-sm">📢 Configurações de Avisos Iniciais (Global)</div>
+        <label class="flex items-center gap-2 cursor-pointer font-semibold text-slate-700">
+          <input id="adm-notice-enabled" type="checkbox" ${noticeCfg.enabled ? "checked" : ""} />
+          <span>Exibir tela de avisos iniciais para todos os usuários</span>
+        </label>
+        <label class="flex items-center gap-2 cursor-pointer font-semibold text-slate-700">
+          <input id="adm-notice-pending" type="checkbox" ${noticeCfg.showPendingUploads ? "checked" : ""} />
+          <span>Incluir envios pendentes de validação no aviso inicial</span>
+        </label>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Título do aviso</label>
+          <input id="adm-notice-title" type="text" value="${escapeHtml(noticeCfg.title)}" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Mensagem fixa inicial (opcional)</label>
+          <textarea id="adm-notice-msg" rows="3" placeholder="Ex: Prazo da rodada encerra sexta às 18h." class="w-full p-2.5 rounded-xl border border-slate-300 bg-white">${escapeHtml(noticeCfg.message)}</textarea>
+        </div>
+      </div>
+
+      <div class="p-3.5 rounded-xl bg-white border border-slate-200 space-y-2.5">
+        <div class="font-bold text-slate-800 text-sm">☁️ Configurações Gerais de Sincronização &amp; WhatsApp (Global)</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input id="adm-gdrive-autosync" type="checkbox" ${gdriveCfg.autoSyncOnSave !== false ? "checked" : ""} />
+            <span>Auto-sincronizar na nuvem</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input id="adm-gdrive-autobackup" type="checkbox" ${gdriveCfg.autoBackupOnSave !== false ? "checked" : ""} />
+            <span>Criar backup automático em Backups</span>
+          </label>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Modelo de mensagem WhatsApp (Consolidado)</label>
+          <input id="adm-wa-tpl" type="text" value="${escapeHtml(waTpl)}" placeholder="{RODADA} ({ENVIADAS}/{TOTAL}) - {ARQUIVO}" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono text-[11px]" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Modelo de mensagem WhatsApp (Classificação)</label>
+          <input id="adm-wa-standings-tpl" type="text" value="${escapeHtml(waStandingsTpl)}" placeholder="Rodada {RODADA} ({TURNO}) - {ARQUIVO}" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono text-[11px]" />
+        </div>
+      </div>
+
+      <div class="flex flex-wrap justify-end gap-2">
+        <button type="button" onclick="closeModal()" class="px-3.5 py-2 rounded-xl font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Cancelar</button>
+        <button type="button" onclick="saveAdminGeneralSettings_v71()" class="px-4 py-2 rounded-xl font-bold bg-emerald-700 text-white hover:bg-emerald-800">💾 Salvar para Todos os Usuários</button>
+      </div>
+    </div>
+  `);
+}
+
+async function saveAdminGeneralSettings_v71() {
+  if (!isAdminUser_v71()) {
+    toast("Acesso restrito a administradores.", "err");
+    return;
+  }
+  const actor = getOperatorName();
+  const enabled = Boolean(document.getElementById("adm-notice-enabled")?.checked);
+  const showPendingUploads = Boolean(document.getElementById("adm-notice-pending")?.checked);
+  const title = (document.getElementById("adm-notice-title")?.value || "").trim() || "Avisos do Bolão";
+  const message = (document.getElementById("adm-notice-msg")?.value || "").trim();
+
+  state.welcomeNoticeConfig = {
+    enabled,
+    showPendingUploads,
+    title,
+    message,
+    updatedAt: new Date().toISOString(),
+    updatedBy: actor
+  };
+
+  const curG = typeof getGoogleDriveConfig === "function" ? getGoogleDriveConfig() : {};
+  if (typeof saveGoogleDriveConfig === "function") {
+    saveGoogleDriveConfig({
+      url: curG.url,
+      token: curG.token,
+      userName: curG.userName,
+      autoSyncOnSave: Boolean(document.getElementById("adm-gdrive-autosync")?.checked),
+      autoBackupOnSave: Boolean(document.getElementById("adm-gdrive-autobackup")?.checked)
+    });
+  }
+
+  const waTpl = (document.getElementById("adm-wa-tpl")?.value || "").trim();
+  const waStTpl = (document.getElementById("adm-wa-standings-tpl")?.value || "").trim();
+  try {
+    if (waTpl) localStorage.setItem(WA_MSG_TEMPLATE_KEY, waTpl);
+    if (waStTpl) localStorage.setItem(WA_STANDINGS_MSG_TEMPLATE_KEY, waStTpl);
+  } catch (e) {}
+
+  ui.welcomeNoticesDismissed = false;
+  ui.welcomeNoticesShownForSession = false;
+
+  saveState();
+  if (typeof pushToGoogleDrive === "function" && getActiveDriveToken()) {
+    await pushToGoogleDrive(true, true, false);
+  }
+  closeModal();
+  toast("Configurações gerais e avisos iniciais salvos para todos os usuários!", "ok");
+}
+
+// Garante que qualquer admin veja o botão de Configurações Gerais & Avisos Iniciais
+function ensureAdminSettingsButton_v71() {
+  const hdrStrip = document.querySelector("header.no-print .flex-wrap.items-center.gap-2");
+  const isAdmin = isAdminUser_v71();
+  let hdrBtn = document.getElementById("admin-settings-hdr-btn");
+  if (isAdmin) {
+    if (hdrStrip && !hdrBtn) {
+      hdrBtn = document.createElement("button");
+      hdrBtn.id = "admin-settings-hdr-btn";
+      hdrBtn.type = "button";
+      hdrBtn.onclick = openAdminGeneralSettingsModal_v71;
+      hdrBtn.className = "px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 text-white hover:bg-slate-900";
+      hdrBtn.title = "Configurações gerais e avisos iniciais (global para todos os admins)";
+      hdrBtn.textContent = "⚙️ Config. Gerais";
+      const accBtn = document.getElementById("account-hdr-btn");
+      if (accBtn) hdrStrip.insertBefore(hdrBtn, accBtn);
+      else hdrStrip.appendChild(hdrBtn);
+    }
+  } else if (hdrBtn) {
+    hdrBtn.remove();
+  }
+}
+
+if (typeof openCloudAdminConfigModal_v65 === "function") {
+  const _origOpenCloudAdminConfigModal_v65 = openCloudAdminConfigModal_v65;
+  openCloudAdminConfigModal_v65 = function() {
+    if (!isAdminUser_v71()) {
+      toast("Acesso restrito a administradores.", "err");
+      return;
+    }
+    return openAdminGeneralSettingsModal_v71();
+  };
+}
+
+const _origRenderActiveTab_v71 = renderActiveTab;
+renderActiveTab = function() {
+  applyLoginVersionBadge_v71();
+  ensureAdminSettingsButton_v71();
+  return _origRenderActiveTab_v71();
+};
 
 // Init (v38 Cloud Auth)
 renderActiveTab();
