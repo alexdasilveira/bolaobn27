@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Bolão FBN — Brasileirão Série A 2027 (v75)</title>
+<title>Bolão FBN — Brasileirão Série A 2027 (v76)</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script>
 if(window.tailwind){
@@ -2777,13 +2777,22 @@ ui.pendingUploadsLoaded = false;
 
 function getParticipantUploadLink(participantName) {
   const cfg = getGoogleDriveConfig();
-  const base = (cfg.url || "").trim();
+  const apiBase = (cfg.url || "").trim();
   const sel = getCheckedMirrorOptions();
-  if (!base || !sel.length) return "(link disponível após configurar a URL do Apps Script)";
+  if (!sel.length) return "(link disponível após selecionar ao menos um espelho)";
   const o = sel[0];
   const refs = (o.matches || []).map(m => m.ref).join(",");
-  const sep = base.includes("?") ? "&" : "?";
-  return `${base}${sep}page=upload&year=2027&round=${encodeURIComponent(o.round)}&type=${encodeURIComponent(o.type)}&p=${encodeURIComponent(participantName || "")}&refs=${encodeURIComponent(refs)}`;
+  const pageBase = "https://alexdasilveira.github.io/Bolao-2027-FBN/envio.html";
+  const params = new URLSearchParams({
+    year: "2027",
+    round: String(o.round),
+    type: String(o.type || "normal"),
+    p: String(participantName || ""),
+    refs: refs
+  });
+  if (apiBase) params.set("api", apiBase);
+  return `${pageBase}?${params.toString()}`;
+}${sep}page=upload&year=2027&round=${encodeURIComponent(o.round)}&type=${encodeURIComponent(o.type)}&p=${encodeURIComponent(participantName || "")}&refs=${encodeURIComponent(refs)}`;
 }
 
 async function fetchPendingUploads(silent = false) {
@@ -11837,7 +11846,7 @@ window.abrirConfig=function(){
   const x=o.apply(this,arguments);toast("Configurações salvas para todos.","ok");return x}}
 abrirRegras=openAdminGeneralSettingsModal_v71=openCloudAdminConfigModal_v65=function(){return abrirConfig()};
 
-applyLoginVersionBadge_v71=()=>{const b=$("login-version-badge");if(b)b.textContent="v75";const h=document.querySelector("#login-overlay h2");if(h)h.textContent="Bolão FBN — Brasileirão 2027"};
+applyLoginVersionBadge_v71=()=>{const b=$("login-version-badge");if(b)b.textContent="v76";const h=document.querySelector("#login-overlay h2");if(h)h.textContent="Bolão FBN — Brasileirão 2027"};
 applyLoginVersionBadge_v71();
 ui.activeTab="inicio";switchTab("inicio");updateCloudBanner();
 })();

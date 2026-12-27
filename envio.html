@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Envio de Espelho — Bolão FBN 2027</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+  body {
+    font-family: Outfit, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: linear-gradient(145deg, #f3f6fb 0%, #e2ecf3 100%);
+    min-height: 100vh;
+    color: #0f172a;
+  }
+  .drop-zone {
+    border: 2px dashed #94a3b8;
+    transition: all .15s ease;
+  }
+  .drop-zone.dragover {
+    border-color: #0f4c81;
+    background: #eff6ff;
+  }
+</style>
+</head>
+<body class="flex items-center justify-center p-4">
+
+<div class="w-full max-w-xl bg-white rounded-3xl shadow-xl border border-slate-200 overflow-hidden">
+  <!-- Header -->
+  <div class="px-6 py-5 text-white" style="background: linear-gradient(135deg, #0f4c81 0%, #1d4ed8 100%);">
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center text-xl">⚽</div>
+        <div>
+          <h1 class="text-lg font-bold leading-tight">Bolão FBN — Brasileirão 2027</h1>
+          <p class="text-xs text-white/80">Portal exclusivo de envio de palpites</p>
+        </div>
+      </div>
+      <span id="round-pill" class="px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-bold"></span>
+    </div>
+  </div>
+
+  <!-- Body -->
+  <div class="p-6 space-y-5 text-sm">
+    <div id="greeting-box" class="p-4 rounded-2xl bg-blue-50 border border-blue-200 text-blue-950 leading-relaxed">
+      Carregando informações do seu link...
+    </div>
+
+    <div id="invalid-link-box" class="hidden p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-xs">
+      <strong>Link incompleto ou inválido.</strong> Abra exatamente o link enviado no seu e-mail para enviar os palpites da rodada.
+    </div>
+
+    <div id="upload-area" class="space-y-4">
+      <!-- Expected games preview -->
+      <details class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs">
+        <summary class="cursor-pointer font-semibold text-slate-700">Ver jogos esperados neste espelho (<span id="expected-count">0</span>)</summary>
+        <ul id="expected-games-list" class="mt-2 space-y-1 text-slate-600"></ul>
+      </details>
+
+      <!-- File input -->
+      <label id="drop-zone" class="drop-zone block rounded-2xl p-6 text-center cursor-pointer bg-slate-50 hover:bg-blue-50/60">
+        <input id="pdf-input" type="file" accept=".pdf,application/pdf" class="hidden" />
+        <div class="text-3xl mb-2">📄</div>
+        <div class="font-bold text-slate-800">Clique aqui ou arraste seu arquivo PDF</div>
+        <div id="file-label" class="text-xs text-slate-500 mt-1">Somente arquivos .pdf (espelho preenchido)</div>
+      </label>
+
+      <!-- Instant validation feedback -->
+      <div id="validation-box" class="hidden space-y-2 text-xs"></div>
+
+      <!-- Submit button -->
+      <button id="send-btn" type="button" disabled
+        class="w-full py-3 rounded-2xl font-bold text-sm bg-emerald-700 text-white hover:bg-emerald-800 disabled:bg-slate-300 disabled:cursor-not-allowed transition shadow-sm">
+        Enviar PDF para Aprovação
+      </button>
+
+      <!-- Status / Result -->
+      <div id="status-box" class="hidden p-4 rounded-2xl text-xs leading-relaxed"></div>
+    </div>
+
+    <p class="text-[11px] text-slate-400 text-center">
+      Após a aprovação pelos operadores do Bolão FBN, você receberá um e-mail de confirmação.
+    </p>
+  </div>
+</div>
+
+<script>
+if (window.pdfjsLib) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+}
+
+const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbzK4DBoMs34xVWakTMxJvZvnpXrHZ_URuUdfZP_WMsI29bztX2pnE8VL9FGu5aIZibd/exec";
+const CBF_TEAMS = [["Athletico","PR"],["Atlético","MG"],["Bahia","BA"],["Corinthians","SP"],["Coritiba","PR"],["Cruzeiro","MG"],["Flamengo","RJ"],["Fluminense","RJ"],["Fortaleza","CE"],["Grêmio","RS"],["Juventude","RS"],["Mirassol","SP"],["Novorizontino","SP"],["Palmeiras","SP"],["Red Bull Bragantino","SP"],["Santos","SP"],["São Paulo","SP"],["Vasco da Gama","RJ"],["Vila Nova","GO"],["Vitória","BA"]];
+const CBF_PAIRS = [[7,11],[17,3],[13,8],[16,2],[12,4],[1,10],[9,14],[0,15],[19,5],[18,6],[6,0],[14,19],[3,7],[15,1],[11,9],[5,13],[10,16],[4,17],[2,12],[8,18],[7,2],[14,11],[13,17],[16,5],[12,15],[1,3],[9,6],[0,10],[19,18],[8,4],[6,8],[17,12],[3,14],[15,19],[11,16],[5,7],[10,13],[4,9],[2,1],[18,0],[7,9],[17,6],[13,11],[16,3],[12,14],[1,5],[10,18],[0,4],[2,19],[8,15],[6,10],[14,4],[3,12],[15,13],[11,8],[5,2],[9,1],[0,7],[19,16],[18,17],[7,18],[17,0],[13,6],[16,9],[12,19],[1,14],[10,5],[4,11],[2,15],[8,3],[7,1],[14,16],[3,4],[15,6],[11,2],[5,17],[9,8],[0,12],[19,10],[18,13],[6,5],[17,9],[13,0],[15,16],[12,11],[1,19],[10,7],[4,18],[2,3],[8,14],[7,6],[14,10],[13,3],[16,12],[11,5],[1,4],[9,15],[0,8],[19,17],[18,2],[6,19],[17,1],[3,18],[15,11],[12,13],[5,0],[10,9],[4,16],[2,14],[8,7],[7,15],[14,5],[3,10],[16,17],[11,6],[1,18],[9,0],[4,2],[19,13],[8,12],[6,3],[17,14],[13,1],[15,4],[12,7],[5,9],[10,11],[0,19],[2,8],[18,16],[7,17],[14,13],[3,15],[16,0],[12,18],[1,11],[9,19],[4,5],[2,6],[8,10],[6,12],[17,2],[13,16],[15,14],[11,3],[5,8],[10,4],[0,1],[19,7],[18,9],[7,13],[14,18],[3,5],[15,10],[11,17],[1,16],[9,12],[4,6],[2,0],[8,19],[6,14],[17,8],[13,9],[16,7],[12,1],[5,15],[10,2],[0,3],[19,4],[18,11],[6,16],[14,7],[3,19],[15,18],[11,0],[5,12],[10,17],[4,13],[2,9],[8,1],[7,4],[17,15],[13,2],[16,8],[12,10],[1,6],[9,3],[0,14],[19,11],[18,5],[6,18],[14,9],[3,17],[15,0],[11,7],[5,19],[10,1],[4,12],[2,16],[8,13],[7,3],[17,4],[13,5],[16,10],[12,2],[1,15],[9,11],[0,6],[19,14],[18,8],[6,9],[17,13],[3,1],[15,12],[11,14],[5,16],[10,0],[4,8],[2,7],[18,19],[7,5],[14,3],[13,10],[16,11],[12,17],[1,2],[9,4],[0,18],[19,15],[8,6],[6,17],[14,12],[3,16],[15,8],[11,13],[5,1],[9,7],[4,0],[19,2],[18,10],[7,0],[17,18],[13,15],[16,19],[12,3],[1,9],[10,6],[4,14],[2,5],[8,11],[6,13],[14,1],[3,8],[15,2],[11,4],[5,10],[9,16],[0,17],[19,12],[18,7],[6,15],[17,5],[13,18],[16,14],[12,0],[1,7],[10,19],[4,3],[2,11],[8,9],[7,10],[14,8],[3,2],[16,15],[11,12],[5,6],[9,17],[0,13],[19,1],[18,4],[6,7],[17,19],[3,13],[15,9],[12,16],[5,11],[10,14],[4,1],[2,18],[8,0],[7,8],[14,2],[13,12],[16,4],[11,15],[1,17],[9,10],[0,5],[19,6],[18,3],[6,11],[17,16],[13,19],[15,7],[12,8],[5,14],[10,3],[0,9],[2,4],[18,1],[7,12],[14,17],[3,6],[16,18],[11,10],[1,13],[9,5],[4,15],[19,0],[8,2],[6,2],[17,7],[13,14],[15,3],[11,1],[5,4],[10,8],[0,16],[19,9],[18,12],[7,19],[14,15],[3,11],[16,13],[12,6],[1,0],[9,18],[4,10],[2,17],[8,5],[6,4],[17,11],[13,7],[16,1],[12,9],[5,3],[10,15],[0,2],[19,8],[18,14],[7,16],[14,6],[3,0],[15,5],[11,18],[1,12],[9,13],[4,19],[2,10],[8,17],[7,14],[17,10],[13,4],[16,6],[12,5],[1,8],[9,2],[0,11],[19,3],[18,15],[6,1],[14,0],[3,9],[15,17],[11,19],[5,18],[10,12],[4,7],[2,13],[8,16]];
+
+function normStr(s) {
+  return String(s || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ");
+}
+
+function escapeHtml(s) {
+  return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+function getMatchByRef(ref) {
+  const idx = Number(ref) - 1;
+  if (idx < 0 || idx >= CBF_PAIRS.length) return null;
+  const pair = CBF_PAIRS[idx];
+  return {
+    ref: Number(ref),
+    round: Math.floor(idx / 10) + 1,
+    home: CBF_TEAMS[pair[0]][0],
+    away: CBF_TEAMS[pair[1]][0]
+  };
+}
+
+function roundTitleLabel(round, type) {
+  if (type === "antecipada") return `${round}ª Rodada Antecipada`;
+  if (type === "adiada") return `${round}ª Rodada Adiada`;
+  return `${round}ª Rodada`;
+}
+
+// Read URL params
+const params = new URLSearchParams(window.location.search);
+const cfg = {
+  year: params.get("year") || "2027",
+  round: parseInt(params.get("round") || "", 10),
+  type: (params.get("type") || "normal").toLowerCase(),
+  participant: (params.get("p") || "").trim(),
+  refs: (params.get("refs") || "").split(",").map(x => parseInt(x.trim(), 10)).filter(n => !Number.isNaN(n) && n >= 1 && n <= 380),
+  api: (params.get("api") || DEFAULT_API_URL).trim()
+};
+
+const expectedMatches = cfg.refs.length
+  ? cfg.refs.map(getMatchByRef).filter(Boolean)
+  : (cfg.round >= 1 && cfg.round <= 38
+      ? Array.from({ length: 10 }, (_, i) => getMatchByRef((cfg.round - 1) * 10 + i + 1)).filter(Boolean)
+      : []);
+
+const hasValidLink = Boolean(cfg.participant && cfg.round >= 1 && cfg.round <= 38 && expectedMatches.length);
+
+const greetingBox = document.getElementById("greeting-box");
+const roundPill = document.getElementById("round-pill");
+const invalidBox = document.getElementById("invalid-link-box");
+const uploadArea = document.getElementById("upload-area");
+const expectedCount = document.getElementById("expected-count");
+const expectedList = document.getElementById("expected-games-list");
+const pdfInput = document.getElementById("pdf-input");
+const dropZone = document.getElementById("drop-zone");
+const fileLabel = document.getElementById("file-label");
+const validationBox = document.getElementById("validation-box");
+const sendBtn = document.getElementById("send-btn");
+const statusBox = document.getElementById("status-box");
+
+let selectedFile = null;
+let lastValidation = { hasIssues: false, issues: [] };
+
+if (!hasValidLink) {
+  greetingBox.classList.add("hidden");
+  uploadArea.classList.add("hidden");
+  invalidBox.classList.remove("hidden");
+} else {
+  const rLabel = roundTitleLabel(cfg.round, cfg.type);
+  roundPill.textContent = rLabel;
+  greetingBox.innerHTML = `Prezado <strong>${escapeHtml(cfg.participant)}</strong>, inclua aqui o PDF da <strong>${escapeHtml(rLabel)}</strong>.`;
+  expectedCount.textContent = String(expectedMatches.length);
+  expectedList.innerHTML = expectedMatches
+    .map(m => `<li>• ${escapeHtml(m.home)} x ${escapeHtml(m.away)}</li>`)
+    .join("");
+}
+
+// PDF extraction
+async function extractPdfText(file) {
+  const buf = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+  let out = "";
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const page = await pdf.getPage(p);
+    const tc = await page.getTextContent();
+    const items = tc.items
+      .filter(it => it && typeof it.str === "string" && it.str.trim() !== "")
+      .map(it => ({ x: it.transform[4], y: it.transform[5], str: it.str.trim() }));
+    const buckets = [];
+    items.sort((a, b) => b.y - a.y || a.x - b.x);
+    items.forEach(it => {
+      const b = buckets.find(k => Math.abs(k.y - it.y) <= 7);
+      if (b) {
+        b.items.push(it);
+        b.y = (b.y * b.items.length + it.y) / (b.items.length + 1);
+      } else {
+        buckets.push({ y: it.y, items: [it] });
+      }
+    });
+    buckets.sort((a, b) => b.y - a.y);
+    buckets.forEach(b => {
+      out += b.items.sort((a, c) => a.x - c.x).map(i => i.str).join(" ") + "\n";
+    });
+    out += items.map(i => i.str).join(" ") + "\n";
+  }
+  return out;
+}
+
+function detectRoundFromText(text, fileName) {
+  const combined = normStr((fileName || "") + " " + (text || "").slice(0, 800));
+  const m = combined.match(/\brodada\s*(\d{1,2})\b/) || combined.match(/\b(\d{1,2})\s*[ªa]\s*rodada\b/);
+  if (!m) return null;
+  const n = parseInt(m[1], 10);
+  return (n >= 1 && n <= 38) ? n : null;
+}
+
+function extractScoreForMatch(normLine, nh, na) {
+  const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const hPos = normLine.search(new RegExp("(?:^|[^a-z0-9])" + esc(nh) + "(?=$|[^a-z0-9])"));
+  const aPos = normLine.search(new RegExp("(?:^|[^a-z0-9])" + esc(na) + "(?=$|[^a-z0-9])"));
+  if (hPos !== -1 && aPos !== -1) {
+    const slice = normLine.slice(Math.min(hPos, aPos), Math.min(normLine.length, Math.max(hPos + nh.length, aPos + na.length) + 20));
+    const sc = slice.match(/(\d{1,2})\s*x\s*(\d{1,2})/);
+    if (sc) return { h: Number(sc[1]), a: Number(sc[2]) };
+  }
+  const sc2 = normLine.match(/(\d{1,2})\s*x\s*(\d{1,2})/);
+  return sc2 ? { h: Number(sc2[1]), a: Number(sc2[2]) } : null;
+}
+
+function validatePdf(text, fileName) {
+  const cleanText = String(text || "").replace(/[$|]/g, " ");
+  const rawLines = cleanText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const normLines = rawLines.map(normStr);
+  const fullNorm = normLines.join(" ");
+
+  const issues = [];
+  const infoOk = [];
+
+  // 1) Rodada
+  const detectedRound = detectRoundFromText(cleanText, fileName);
+  if (detectedRound !== null && detectedRound !== cfg.round) {
+    issues.push(`Rodada divergente: o PDF indica <strong>${detectedRound}ª rodada</strong>, mas este link é da <strong>${cfg.round}ª rodada</strong>.`);
+  } else if (detectedRound === null) {
+    issues.push(`Não foi possível confirmar no PDF que ele pertence à <strong>${cfg.round}ª rodada</strong>.`);
+  } else {
+    infoOk.push(`Rodada conferida: ${cfg.round}ª`);
+  }
+
+  // 2) Apostador (NOME:)
+  const nameM = cleanText.match(/NOME\s*:\s*([^\n\r]+)/i);
+  const detectedName = nameM ? nameM[1].replace(/_/g, "").replace(/ARTILHEIRO.*$/i, "").trim() : "";
+  const normExpected = normStr(cfg.participant);
+  const normDetected = normStr(detectedName);
+  if (!normDetected) {
+    issues.push(`Nome do apostador não encontrado no campo <strong>NOME:</strong> do PDF (esperado: <strong>${escapeHtml(cfg.participant)}</strong>).`);
+  } else if (!normDetected.includes(normExpected) && !normExpected.includes(normDetected)) {
+    issues.push(`Apostador divergente: o PDF indica <strong>${escapeHtml(detectedName)}</strong>, mas este link é para <strong>${escapeHtml(cfg.participant)}</strong>.`);
+  } else {
+    infoOk.push(`Apostador conferido: ${escapeHtml(cfg.participant)}`);
+  }
+
+  // 3) Jogos esperados e placares preenchidos (Artilheiro NÃO é validado nem avisado)
+  const missingGames = [];
+  const missingScores = [];
+
+  expectedMatches.forEach(m => {
+    const nh = normStr(m.home);
+    const na = normStr(m.away);
+    let foundLine = null;
+    for (let i = 0; i < normLines.length; i++) {
+      if (normLines[i].includes(nh) && normLines[i].includes(na)) {
+        foundLine = normLines[i];
+        break;
+      }
+      if (i + 1 < normLines.length) {
+        const pairLine = normLines[i] + " " + normLines[i + 1];
+        if (pairLine.includes(nh) && pairLine.includes(na)) {
+          foundLine = pairLine;
+          break;
+        }
+      }
+    }
+    if (!foundLine && !(fullNorm.includes(nh) && fullNorm.includes(na))) {
+      missingGames.push(`${m.home} x ${m.away}`);
+      return;
+    }
+    let sc = foundLine ? extractScoreForMatch(foundLine, nh, na) : null;
+    if (!sc) {
+      const pH = fullNorm.indexOf(nh);
+      const pA = fullNorm.indexOf(na);
+      if (pH !== -1 && pA !== -1) {
+        const seg = fullNorm.slice(Math.min(pH, pA), Math.min(fullNorm.length, Math.max(pH + nh.length, pA + na.length) + 28));
+        const mSeg = seg.match(/(\d{1,2})\s*x\s*(\d{1,2})/);
+        if (mSeg) sc = { h: Number(mSeg[1]), a: Number(mSeg[2]) };
+      }
+    }
+    if (!sc) {
+      missingScores.push(`${m.home} x ${m.away}`);
+    }
+  });
+
+  if (missingGames.length) {
+    issues.push(`Jogos do espelho não encontrados no PDF (${missingGames.length}): ${escapeHtml(missingGames.join(", "))}.`);
+  }
+  if (missingScores.length) {
+    issues.push(`Jogo(s) sem placar preenchido (${missingScores.length}): ${escapeHtml(missingScores.join(", "))}.`);
+  }
+  if (!missingGames.length && !missingScores.length) {
+    infoOk.push(`Todos os ${expectedMatches.length} jogos e placares conferidos`);
+  }
+
+  return {
+    hasIssues: issues.length > 0,
+    issues,
+    infoOk,
+    detectedRound,
+    detectedName
+  };
+}
+
+function renderValidation(val) {
+  lastValidation = val;
+  validationBox.classList.remove("hidden");
+  if (!val.hasIssues) {
+    validationBox.innerHTML = `
+      <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900">
+        <div class="font-bold mb-1">✅ Tudo certo com o PDF!</div>
+        <ul class="space-y-0.5">${val.infoOk.map(x => `<li>• ${x}</li>`).join("")}</ul>
+      </div>`;
+  } else {
+    validationBox.innerHTML = `
+      <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950">
+        <div class="font-bold mb-1.5">⚠️ Atenção — encontramos pendências no PDF:</div>
+        <ul class="space-y-1 list-disc pl-4">${val.issues.map(x => `<li>${x}</li>`).join("")}</ul>
+        <p class="mt-2 text-[11px] text-amber-800">Corrija o PDF e selecione novamente. Se tiver certeza de que o arquivo está correto, você ainda pode enviar para conferência manual dos operadores.</p>
+      </div>`;
+  }
+}
+
+async function handleFile(file) {
+  if (!file) return;
+  statusBox.classList.add("hidden");
+  if (!file.name.toLowerCase().endsWith(".pdf") && file.type !== "application/pdf") {
+    selectedFile = null;
+    sendBtn.disabled = true;
+    validationBox.classList.remove("hidden");
+    validationBox.innerHTML = `<div class="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 font-semibold">Selecione um arquivo no formato .pdf.</div>`;
+    return;
+  }
+  selectedFile = file;
+  fileLabel.textContent = `${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`;
+  validationBox.classList.remove("hidden");
+  validationBox.innerHTML = `<div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-slate-600">Analisando o PDF...</div>`;
+  sendBtn.disabled = true;
+
+  try {
+    const text = await extractPdfText(file);
+    const val = validatePdf(text, file.name);
+    renderValidation(val);
+    sendBtn.disabled = false;
+  } catch (e) {
+    validationBox.innerHTML = `<div class="p-3 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900">Não foi possível ler automaticamente o conteúdo deste PDF. Você ainda pode enviá-lo para conferência manual dos operadores.</div>`;
+    lastValidation = { hasIssues: true, issues: ["Leitura automática indisponível para este PDF."] };
+    sendBtn.disabled = false;
+  }
+}
+
+pdfInput.addEventListener("change", e => handleFile(e.target.files?.[0]));
+dropZone.addEventListener("dragover", e => { e.preventDefault(); dropZone.classList.add("dragover"); });
+dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+dropZone.addEventListener("drop", e => {
+  e.preventDefault();
+  dropZone.classList.remove("dragover");
+  handleFile(e.dataTransfer?.files?.[0]);
+});
+
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(",")[1]);
+    r.onerror = reject;
+    r.readAsDataURL(file);
+  });
+}
+
+sendBtn.addEventListener("click", async () => {
+  if (!selectedFile || !hasValidLink) return;
+  sendBtn.disabled = true;
+  sendBtn.textContent = "Enviando...";
+  statusBox.classList.add("hidden");
+
+  try {
+    const base64 = await fileToBase64(selectedFile);
+    const payload = {
+      action: "submitParticipantPdf",
+      year: cfg.year,
+      round: cfg.round,
+      type: cfg.type,
+      participant: cfg.participant,
+      refs: cfg.refs,
+      fileName: selectedFile.name,
+      mimeType: "application/pdf",
+      base64,
+      mismatchFlag: Boolean(lastValidation.hasIssues),
+      mismatchReason: (lastValidation.issues || []).map(s => s.replace(/<[^>]+>/g, "")).join(" | "),
+      submittedAt: new Date().toLocaleString("pt-BR")
+    };
+    const resp = await fetch(cfg.api, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+    const data = await resp.json();
+    if (!resp.ok || !data || !data.ok) {
+      throw new Error((data && data.error) || `HTTP ${resp.status}`);
+    }
+    statusBox.className = "p-4 rounded-2xl text-xs leading-relaxed bg-emerald-50 border border-emerald-200 text-emerald-900";
+    statusBox.innerHTML = `<strong>✅ PDF enviado com sucesso!</strong><br>Seus palpites da <strong>${escapeHtml(roundTitleLabel(cfg.round, cfg.type))}</strong> foram registrados para conferência. Assim que forem aprovados pelos operadores do bolão, você receberá um e-mail de confirmação.`;
+    sendBtn.textContent = "Enviado!";
+  } catch (err) {
+    statusBox.className = "p-4 rounded-2xl text-xs leading-relaxed bg-rose-50 border border-rose-200 text-rose-900";
+    statusBox.innerHTML = `<strong>❌ Não foi possível enviar agora:</strong> ${escapeHtml(err.message || err)}.<br>Tente novamente em alguns instantes ou envie o PDF respondendo ao e-mail.`;
+    sendBtn.disabled = false;
+    sendBtn.textContent = "Enviar PDF para Aprovação";
+  }
+});
+</script>
+</body>
+</html>
