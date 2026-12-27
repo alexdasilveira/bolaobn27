@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Bolão FBN — Brasileirão Série A 2027 (v81)</title>
+<title>Bolão FBN — Brasileirão Série A 2027 (v87)</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script>
 if(window.tailwind){
@@ -280,7 +280,7 @@ tailwind.config={theme:{extend:{colors:{slate:w,gray:w,blue:c,indigo:c}}}};}
   .bottom-nav button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:50px;justify-content:center;border-radius:12px;font-size:11px;font-weight:500;color:rgb(var(--n-600))}
   .bottom-nav button.active{background:rgb(var(--c-400));color:rgb(var(--c-900))}
   .bottom-nav .ic{width:22px;height:22px;margin:0}
-  #toast-box{bottom:84px!important;left:10px;right:10px}
+  #toast-box{bottom:calc(88px + env(safe-area-inset-bottom,0px))!important;left:10px;right:10px;z-index:80}
 }
 @media screen and (max-width:767px){
   header>div:nth-child(2){display:none!important}
@@ -407,6 +407,376 @@ document.addEventListener('DOMContentLoaded',marcaTema);
 }
 </style>
 
+
+<style id="v83-global-round-bar">
+  #global-round-bar {
+    position: sticky;
+    top: 0;
+    z-index: 34;
+    background: color-mix(in srgb, var(--panel, #ffffff) 94%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--border-soft, rgba(15,23,42,0.12));
+    border-radius: 16px;
+    padding: 8px 12px;
+    margin-bottom: 14px;
+    box-shadow: 0 4px 16px rgba(15,23,42,0.06);
+  }
+  #global-round-bar .grb-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  #global-round-bar .grb-picker {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  #global-round-bar .grb-picker button {
+    width: 30px;
+    height: 30px;
+    min-height: 30px !important;
+    border-radius: 9px;
+    border: 1px solid var(--border-soft, #cbd5e1);
+    background: var(--card, #f1f5f9);
+    color: rgb(var(--n-900, 15 23 42));
+    font-weight: 700;
+    font-size: 16px;
+    line-height: 1;
+    display: grid;
+    place-items: center;
+  }
+  #global-round-bar .grb-picker button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  #global-round-bar .grb-picker select {
+    min-height: 30px !important;
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 9px;
+    border: 1px solid var(--border-soft, #cbd5e1);
+    background: #fff;
+    color: #0f172a;
+    font-weight: 700;
+    font-size: 13px !important;
+  }
+  #global-round-bar .grb-meta {
+    font-size: 11.5px;
+    color: rgb(var(--n-600, 71 85 105));
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  #global-round-bar .grb-status {
+    margin-top: 7px;
+    padding-top: 7px;
+    border-top: 1px solid var(--border-soft, rgba(15,23,42,0.08));
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  #global-round-bar .grb-status::-webkit-scrollbar { display: none; }
+  .grb-pill {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px 3px 4px;
+    border-radius: 999px;
+    border: 1px solid var(--border-soft, rgba(15,23,42,0.12));
+    background: #fff;
+    color: #334155;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    min-height: 24px !important;
+  }
+  .grb-pill i {
+    font-style: normal;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 10px;
+    font-weight: 700;
+    background: #e2e8f0;
+    color: #334155;
+  }
+  .grb-pill.done {
+    border-color: rgba(5,150,105,0.35);
+    background: #ecfdf5;
+    color: #065f46;
+  }
+  .grb-pill.done i {
+    background: #059669;
+    color: #fff;
+  }
+  .grb-pill.now {
+    border-color: rgb(var(--c-500, 11 87 208));
+    background: rgb(var(--c-50, 239 246 255));
+    color: rgb(var(--c-900, 15 23 42));
+  }
+  .grb-pill.now i {
+    background: rgb(var(--c-500, 11 87 208));
+    color: #fff;
+  }
+  .v83-split-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 10px;
+    margin-bottom: 12px;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.85);
+    border: 1px solid var(--border-soft, rgba(15,23,42,0.10));
+    font-size: 12px;
+  }
+  .v83-split-bar button {
+    padding: 4px 10px;
+    min-height: 28px !important;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 11.5px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #334155;
+  }
+  .v83-split-bar button.active {
+    background: rgb(var(--c-500, 11 87 208));
+    border-color: rgb(var(--c-500, 11 87 208));
+    color: #fff;
+  }
+  @media (max-width: 767px) {
+    #global-round-bar {
+      top: 50px;
+      padding: 6px 8px;
+      border-radius: 12px;
+      margin-bottom: 10px;
+    }
+  }
+  @media print {
+    #global-round-bar, .v83-split-bar { display: none !important; }
+  }
+</style>
+
+<style id="v84-ui-dedup">
+  /* 1. Desativa barras/widgets antigos de andamento duplicados */
+  #floating-round-progress {
+    display: none !important;
+  }
+
+  /* 2. Remove o seletor de rodada repetido dentro da tela Início (usa #global-round-bar) */
+  #panel-inicio .rd-head {
+    display: none !important;
+  }
+
+  /* 3. Oculta os seletores <select> locais de rodada em Jogos, Resultados e Apuração */
+  #panel-tabela select[onchange*="selectedRoundTable"],
+  #panel-apuracao select[onchange*="selectedApuracaoRound"] {
+    display: none !important;
+  }
+
+  /* 4. Oculta o seletor <select> redundante de espelhos em Apostas (usa .v83-split-bar) */
+  #panel-apostas select[onchange*="selectedBetMirrorId"] {
+    display: none !important;
+  }
+
+  /* 5. Esconde a lista lateral de Espelhos quando houver apenas 1 espelho na rodada */
+  #panel-espelhos.v84-single-mirror .lg\:col-span-4 {
+    display: none !important;
+  }
+  #panel-espelhos.v84-single-mirror .lg\:col-span-8 {
+    grid-column: span 12 / span 12 !important;
+  }
+
+  /* 6. Esconde o banner de nuvem quando está tudo sincronizado (mantém visível em erro, conflito ou pendência) */
+  #cloud-status-banner.v84-hidden-synced {
+    display: none !important;
+  }
+</style>
+
+<style id="v85-espelhos-clean">
+  /* 1. Remove sempre o seletor lateral "Espelhos Disponíveis" na aba Espelhos */
+  #panel-espelhos .lg\:col-span-4 {
+    display: none !important;
+  }
+  #panel-espelhos .lg\:col-span-8 {
+    grid-column: span 12 / span 12 !important;
+  }
+
+  /* 2. Indicador de jogos registrados dentro do seletor de rodadas quebradas */
+  .v83-split-bar .v85-reg-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #10b981;
+    margin-left: 4px;
+    vertical-align: middle;
+  }
+  .v83-split-bar button.active .v85-reg-dot {
+    background: #a7f3d0;
+  }
+  .v85-round-reg-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    background: #ecfdf5;
+    color: #065f46;
+    border: 1px solid rgba(5,150,105,0.28);
+  }
+  .v85-round-reg-badge.partial {
+    background: #fffbeb;
+    color: #92400e;
+    border-color: rgba(217,119,6,0.3);
+  }
+  .v85-round-reg-badge.none {
+    background: #f1f5f9;
+    color: #475569;
+    border-color: #cbd5e1;
+  }
+</style>
+
+<style id="v86-mirror-mail-panel">
+  .v86-mail-box {
+    margin-top: 16px;
+    background: var(--panel, #ffffff);
+    border: 1px solid var(--border-soft, rgba(15,23,42,0.12));
+    border-radius: 18px;
+    padding: 16px;
+    box-shadow: 0 4px 16px rgba(15,23,42,0.05);
+  }
+  .v86-mail-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .v86-mail-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .v86-recipients-drawer {
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: 14px;
+    background: var(--card, #f8fafc);
+    border: 1px solid var(--border-soft, rgba(15,23,42,0.12));
+  }
+  .v86-recipients-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+</style>
+
+<style id="v87-round-status-and-lock">
+  #v87-round-status-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    border-radius: 16px;
+    background: var(--panel, #ffffff);
+    border: 1px solid var(--border-soft, rgba(15,23,42,0.12));
+    box-shadow: 0 3px 12px rgba(15,23,42,0.05);
+    font-size: 12px;
+  }
+  .v87-status-pills {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .v87-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+  }
+  .v87-pill.ok {
+    background: #ecfdf5;
+    border-color: #6ee7b7;
+    color: #065f46;
+  }
+  .v87-pill.warn {
+    background: #fffbeb;
+    border-color: #fcd34d;
+    color: #92400e;
+  }
+  .v87-pill.locked {
+    background: #fef2f2;
+    border-color: #fca5a5;
+    color: #991b1b;
+  }
+  .v87-lock-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .v87-lock-btn {
+    padding: 5px 11px;
+    border-radius: 10px;
+    font-size: 11.5px;
+    font-weight: 700;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    cursor: pointer;
+  }
+  .v87-lock-btn.is-locked {
+    background: #991b1b;
+    border-color: #991b1b;
+    color: #ffffff;
+  }
+  .v87-locked-banner {
+    margin-bottom: 12px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #991b1b;
+    font-size: 12px;
+    font-weight: 600;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .v87-locked-controls {
+    pointer-events: none;
+    opacity: 0.55;
+    filter: grayscale(0.35);
+  }
+</style>
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -417,7 +787,7 @@ document.addEventListener('DOMContentLoaded',marcaTema);
       <div class="w-12 h-12 mx-auto mb-2 rounded-2xl bg-white/15 flex items-center justify-center text-2xl">🔐</div>
       <h2 class="text-lg font-bold tracking-tight">Bolão FBN — Brasileirão 2027</h2>
       <p class="text-xs text-white/80 mt-0.5">Acesso em nuvem • Login protegido</p>
-      <div id="login-version-badge" class="inline-flex items-center gap-1.5 mt-2 px-2.5 py-0.5 rounded-full bg-white/15 text-[11px] font-bold tracking-wide">v81</div>
+      <div id="login-version-badge" class="inline-flex items-center gap-1.5 mt-2 px-2.5 py-0.5 rounded-full bg-white/15 text-[11px] font-bold tracking-wide">v87</div>
     </div>
     <form id="login-form" onsubmit="event.preventDefault();doCloudLogin();" class="p-6 space-y-3.5 text-xs">
       <div>
@@ -1884,9 +2254,17 @@ function applyPendingDetailedImport() {
 // ===================== E-MAILS, REGULAMENTO, ESPELHOS EM LOTE, PADRONIZAÇÃO DE TIMES (v35) =====================
 var _teamIdx = null;
 function ensureStateShape(s) {
-  if (!s || typeof s !== "object") return s;
+  if (!s || typeof s !== "object" || Array.isArray(s)) s = {};
+  if (!Array.isArray(s.participants)) s.participants = [...BASE_PARTICIPANTS_2026].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  if (!Array.isArray(s.matches)) s.matches = (typeof buildInitialMatches === "function") ? buildInitialMatches() : [];
+  if (!Array.isArray(s.mirrors)) s.mirrors = [];
+  if (!s.bets || typeof s.bets !== "object" || Array.isArray(s.bets)) s.bets = {};
+  if (!s.scorerGoals || typeof s.scorerGoals !== "object" || Array.isArray(s.scorerGoals)) s.scorerGoals = {};
   if (!s.emails || typeof s.emails !== "object" || Array.isArray(s.emails)) s.emails = {};
-  if (!s.regulamento || typeof s.regulamento !== "object") s.regulamento = { titulo: "Regulamento do Bolão FBN 2027", texto: "", arquivo: null, atualizadoEm: "" };
+  if (!s.regulamento || typeof s.regulamento !== "object" || Array.isArray(s.regulamento)) {
+    s.regulamento = { titulo: "Regulamento do Bolão FBN 2027", texto: "", arquivo: null, atualizadoEm: "" };
+  }
+  if (!s.meta || typeof s.meta !== "object" || Array.isArray(s.meta)) s.meta = { rev: 0 };
   _teamIdx = null;
   return s;
 }
@@ -6550,7 +6928,7 @@ function openGoogleSitesModal() {
 }
 
 // ===================== GOOGLE DRIVE SYNC — SOMENTE NUVEM (v37) =====================
-const APP_VERSION = 52;
+const APP_VERSION = 87;
 const GDRIVE_CONFIG_KEY = "bolao_fbn_2027_gdrive_config_v1";
 const GDRIVE_DEFAULT_URL = "https://script.google.com/macros/s/AKfycbzK4DBoMs34xVWakTMxJvZvnpXrHZ_URuUdfZP_WMsI29bztX2pnE8VL9FGu5aIZibd/exec";
 
@@ -6752,6 +7130,7 @@ async function pullFromGoogleDrive(silent = false) {
     return;
   }
 
+  if (_cloudAutoSyncTimer) { clearTimeout(_cloudAutoSyncTimer); _cloudAutoSyncTimer = null; }
   _gdriveState.syncing = true;
   _gdriveState.lastError = "";
   updateGoogleDriveHeaderBadge();
@@ -6954,7 +7333,9 @@ async function restoreCloudBackup(fileId, name) {
     });
     const data = await resp.json();
     if (!data || !data.ok || !data.state) throw new Error(data?.error || `HTTP ${resp.status}`);
-    state = ensureStateShape(data.state);
+    if (_cloudAutoSyncTimer) { clearTimeout(_cloudAutoSyncTimer); _cloudAutoSyncTimer = null; }
+    const __recBkp = (typeof reconcileRemoteMatchesState === "function") ? reconcileRemoteMatchesState(data.state) : { state: ensureStateShape(data.state) };
+    state = ensureStateShape(__recBkp.state);
     const newRev = Number(data.rev ?? state?.meta?.rev ?? _gdriveState.rev + 1);
     if (!state.meta) state.meta = {};
     state.meta.rev = newRev;
@@ -11968,7 +12349,7 @@ function reconcileRemoteMatchesState(rawState) {
 </script>
 <script>
 (()=>{
-const V="v81";
+const V="v87";
 function injectTopVersionBadge(){
   const hdr=document.querySelector("header.no-print > div:first-child");
   if(!hdr) return;
@@ -11990,6 +12371,806 @@ if (typeof renderActiveTab === "function") {
   renderActiveTab=function(){const r=_origRender.apply(this,arguments);injectTopVersionBadge();return r;};
 }
 injectTopVersionBadge();
+})();
+</script>
+
+<script id="v83-global-round-sync">
+(function(){
+  const STEP_TAB_MAP = {
+    datas: "tabela",
+    espelhos: "espelhos",
+    envio: "regulamento",
+    apostas: "apostas",
+    resultados: "resultados",
+    apuracao: "apuracao",
+    classificacao: "classificacao"
+  };
+
+  function syncAllScreensToRound(R) {
+    R = Math.min(38, Math.max(1, Number(R) || 1));
+    ui.rdRound = R;
+    ui.selectedRoundTable = R;
+    ui.selectedResultRound = R;
+    ui.selectedApuracaoRound = R;
+
+    // Espelhos: mantém apenas se já pertencer à rodada R; senão escolhe o normal (ou primeiro) da rodada R
+    if (typeof getAvailableMirrorOptions === "function") {
+      const rOpts = getAvailableMirrorOptions().filter(o => Number(o.round) === R);
+      if (rOpts.length) {
+        if (!rOpts.some(o => o.key === ui.selectedMirrorKey)) {
+          const pref = rOpts.find(o => o.type === "normal") || rOpts[0];
+          ui.selectedMirrorKey = pref.key;
+        }
+      }
+    }
+
+    // Apostas: mantém apenas se já pertencer à rodada R; senão escolhe o normal (ou primeiro) da rodada R
+    if (state && Array.isArray(state.mirrors)) {
+      const rMirs = state.mirrors.filter(m => Number(m.round) === R);
+      if (rMirs.length) {
+        if (!rMirs.some(m => m.id === ui.selectedBetMirrorId)) {
+          const pref = rMirs.find(m => m.type === "normal") || rMirs[0];
+          ui.selectedBetMirrorId = pref.id;
+        }
+      }
+    }
+  }
+
+  function renderGlobalRoundBar() {
+    const main = document.querySelector("main");
+    if (!main) return;
+
+    let bar = document.getElementById("global-round-bar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "global-round-bar";
+      bar.className = "no-print";
+      const banner = document.getElementById("cloud-status-banner");
+      if (banner && banner.nextSibling) {
+        main.insertBefore(bar, banner.nextSibling);
+      } else {
+        main.insertBefore(bar, main.firstChild);
+      }
+    }
+
+    const R = (typeof curRound === "function") ? curRound() : (Number(ui.rdRound) || 1);
+    const autoR = (typeof autoRound === "function") ? autoRound() : R;
+    const inf = (typeof roundInfo === "function") ? roundInfo(R) : null;
+    const S = inf && Array.isArray(inf.S) ? inf.S : [];
+
+    const J = (state && Array.isArray(state.matches)) ? state.matches.filter(m => Number(m.round) === R) : [];
+    const datas = [...new Set(J.filter(m => m.validated && m.date).map(m => m.date))];
+    const quando = datas.length
+      ? (datas.length > 1 ? `${datas[0]} a ${datas[datas.length - 1]}` : datas[0])
+      : `Previsão: ${(typeof ROUND_PROBABLE_DATES !== "undefined" && ROUND_PROBABLE_DATES[R]) || "—"}`;
+    const turno = R <= 19 ? "1º turno" : "2º turno";
+    const backBtn = (Number(ui.rdRound) && Number(ui.rdRound) !== autoR)
+      ? `<button type="button" onclick="window.rdSet(${autoR})" class="px-2 py-0.5 rounded-lg bg-slate-100 border border-slate-300 text-[11px] font-semibold text-slate-700 hover:bg-slate-200">voltar à R${autoR}</button>`
+      : "";
+
+    const optsHtml = Array.from({ length: 38 }, (_, i) => {
+      const n = i + 1;
+      return `<option value="${n}" ${n === R ? "selected" : ""}>${n}ª Rodada</option>`;
+    }).join("");
+
+    const pillsHtml = S.map((s, idx) => {
+      const cls = s.done ? "done" : (inf && idx === inf.now ? "now" : "");
+      const tab = STEP_TAB_MAP[s.k] || "inicio";
+      const label = s.c || s.t || `Etapa ${idx + 1}`;
+      return `<button type="button" class="grb-pill ${cls}" onclick="switchTab('${tab}')" title="${escapeHtml(s.t || label)} — ${escapeHtml(s.d || "")}"><i>${s.done ? "✓" : (idx + 1)}</i><span>${escapeHtml(label)}</span></button>`;
+    }).join("");
+
+    bar.innerHTML = `
+      <div class="grb-top">
+        <div class="grb-picker">
+          <button type="button" onclick="window.rdSet(${R - 1})" ${R <= 1 ? "disabled" : ""} aria-label="Rodada anterior">‹</button>
+          <select onchange="window.rdSet(this.value)" aria-label="Selecionar rodada global">${optsHtml}</select>
+          <button type="button" onclick="window.rdSet(${R + 1})" ${R >= 38 ? "disabled" : ""} aria-label="Próxima rodada">›</button>
+        </div>
+        <div class="grb-meta">
+          <span><strong>${escapeHtml(quando)}</strong> · ${turno}</span>
+          ${inf ? `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold">${inf.feitos}/${S.length} etapas</span>` : ""}
+          ${backBtn}
+        </div>
+      </div>
+      ${pillsHtml ? `<div class="grb-status" aria-label="Status da rodada">${pillsHtml}</div>` : ""}
+    `;
+  }
+
+  function injectSplitRoundSelectors() {
+    const R = (typeof curRound === "function") ? curRound() : (Number(ui.rdRound) || 1);
+
+    // Espelhos: se a rodada R tiver mais de 1 opção (ex: antecipada + normal + adiada)
+    if (ui.activeTab === "espelhos" && typeof getAvailableMirrorOptions === "function") {
+      const panel = document.getElementById("panel-espelhos");
+      const rOpts = getAvailableMirrorOptions().filter(o => Number(o.round) === R);
+      if (panel && rOpts.length > 1) {
+        let sb = panel.querySelector(".v83-split-bar");
+        if (!sb) {
+          sb = document.createElement("div");
+          sb.className = "v83-split-bar";
+          panel.insertBefore(sb, panel.firstChild);
+        }
+        sb.innerHTML = `<span class="font-bold text-slate-600 mr-1">Rodada ${R} quebrada:</span>` +
+          rOpts.map(o => `<button type="button" class="${o.key === ui.selectedMirrorKey ? "active" : ""}" onclick="ui.selectedMirrorKey='${o.key}';renderEspelhos();renderGlobalRoundBar()">${escapeHtml(o.title)} (${o.matches.length})</button>`).join("");
+      }
+    }
+
+    // Apostas: se a rodada R tiver mais de 1 espelho registrado
+    if (ui.activeTab === "apostas" && state && Array.isArray(state.mirrors)) {
+      const panel = document.getElementById("panel-apostas");
+      const rMirs = state.mirrors.filter(m => Number(m.round) === R);
+      if (panel && rMirs.length > 1) {
+        let sb = panel.querySelector(".v83-split-bar");
+        if (!sb) {
+          sb = document.createElement("div");
+          sb.className = "v83-split-bar";
+          panel.insertBefore(sb, panel.firstChild);
+        }
+        sb.innerHTML = `<span class="font-bold text-slate-600 mr-1">Espelhos da R${R}:</span>` +
+          rMirs.map(m => `<button type="button" class="${m.id === ui.selectedBetMirrorId ? "active" : ""}" onclick="ui.selectedBetMirrorId='${m.id}';renderApostas();renderGlobalRoundBar()">${escapeHtml(m.title)} (${(m.matchRefs || []).length})</button>`).join("");
+      }
+    }
+  }
+
+  // Sobrescreve rdSet para sincronizar TODAS as telas
+  window.rdSet = function(r) {
+    syncAllScreensToRound(r);
+    if (typeof renderActiveTab === "function") renderActiveTab();
+    renderGlobalRoundBar();
+    injectSplitRoundSelectors();
+  };
+
+  // Envolve renderActiveTab para manter barra fixa e seletores de rodada quebrada atualizados
+  if (typeof renderActiveTab === "function") {
+    const _origRenderActiveTab = renderActiveTab;
+    renderActiveTab = function() {
+      const R = (typeof curRound === "function") ? curRound() : (Number(ui.rdRound) || 1);
+      // Garante sincronia caso o usuário navegue para uma aba pela primeira vez
+      if (ui.activeTab === "tabela") ui.selectedRoundTable = R;
+      else if (ui.activeTab === "resultados") ui.selectedResultRound = R;
+      else if (ui.activeTab === "apuracao") ui.selectedApuracaoRound = R;
+      const out = _origRenderActiveTab.apply(this, arguments);
+      renderGlobalRoundBar();
+      injectSplitRoundSelectors();
+      return out;
+    };
+  }
+
+  window.renderGlobalRoundBar = renderGlobalRoundBar;
+  document.addEventListener("DOMContentLoaded", function() {
+    syncAllScreensToRound((typeof curRound === "function") ? curRound() : 1);
+    renderGlobalRoundBar();
+  });
+  // Executa imediatamente se o DOM já estiver pronto
+  syncAllScreensToRound((typeof curRound === "function") ? curRound() : 1);
+  renderGlobalRoundBar();
+})();
+</script>
+
+<script id="v84-ui-dedup-js">
+(function(){
+  // 1. Banner de nuvem inteligente: recolhe quando tudo estiver sincronizado sem erro/pendência/revisão nova
+  if (typeof updateCloudBanner === "function") {
+    const _origUpdateCloudBanner = updateCloudBanner;
+    updateCloudBanner = function() {
+      const out = _origUpdateCloudBanner.apply(this, arguments);
+      const el = document.getElementById("cloud-status-banner");
+      if (el && typeof _gdriveState !== "undefined") {
+        const cfg = (typeof getGoogleDriveConfig === "function") ? getGoogleDriveConfig() : {};
+        const hasToken = !!cfg.token;
+        const hasNewer = Number(_gdriveState.remoteRev || 0) > Number(_gdriveState.rev || 0);
+        const isSyncedOk = hasToken && _gdriveState.loadedFromCloud && !_gdriveState.dirty && !_gdriveState.lastError && !hasNewer;
+        el.classList.toggle("v84-hidden-synced", isSyncedOk);
+      }
+      return out;
+    };
+  }
+
+  // 2. Em Espelhos, filtra visualmente a lista lateral para a rodada selecionada
+  function applyEspelhosRoundFilter() {
+    const panel = document.getElementById("panel-espelhos");
+    if (!panel) return;
+    const R = (typeof curRound === "function") ? curRound() : (Number(ui.rdRound) || 1);
+    const rOpts = (typeof getAvailableMirrorOptions === "function")
+      ? getAvailableMirrorOptions().filter(o => Number(o.round) === R)
+      : [];
+    panel.classList.toggle("v84-single-mirror", rOpts.length <= 1);
+  }
+
+  if (typeof renderEspelhos === "function") {
+    const _origRenderEspelhos = renderEspelhos;
+    renderEspelhos = function() {
+      const out = _origRenderEspelhos.apply(this, arguments);
+      applyEspelhosRoundFilter();
+      return out;
+    };
+  }
+
+  if (typeof renderActiveTab === "function") {
+    const _origRenderActiveTab = renderActiveTab;
+    renderActiveTab = function() {
+      const out = _origRenderActiveTab.apply(this, arguments);
+      if (ui.activeTab === "espelhos") applyEspelhosRoundFilter();
+      return out;
+    };
+  }
+
+  document.addEventListener("DOMContentLoaded", function() {
+    if (typeof updateCloudBanner === "function") updateCloudBanner();
+    applyEspelhosRoundFilter();
+  });
+})();
+</script>
+
+<script id="v85-global-mirror-indicators">
+(function(){
+  function getRoundMirrorStats(R) {
+    const opts = (typeof getAvailableMirrorOptions === "function")
+      ? getAvailableMirrorOptions().filter(o => Number(o.round) === Number(R))
+      : [];
+    const mirs = (state && Array.isArray(state.mirrors))
+      ? state.mirrors.filter(m => Number(m.round) === Number(R))
+      : [];
+    const regGames = mirs.reduce((acc, m) => acc + ((m.matchRefs || []).length), 0);
+    const totalValGames = opts.reduce((acc, o) => acc + ((o.matches || []).length), 0);
+    const regMirrors = opts.filter(o => mirs.some(m => m.type === o.type)).length;
+    return { opts, mirs, regGames, totalValGames, regMirrors, totalMirrors: opts.length };
+  }
+
+  // Envolve renderGlobalRoundBar para embutir a indicação de jogos registrados no <select> e na linha meta
+  if (typeof renderGlobalRoundBar === "function") {
+    const _origRenderGlobalRoundBar = renderGlobalRoundBar;
+    renderGlobalRoundBar = function() {
+      const out = _origRenderGlobalRoundBar.apply(this, arguments);
+      const bar = document.getElementById("global-round-bar");
+      if (!bar) return out;
+
+      const R = (typeof curRound === "function") ? curRound() : (Number(ui.rdRound) || 1);
+      const sel = bar.querySelector(".grb-picker select");
+      if (sel) {
+        Array.from(sel.options).forEach(opt => {
+          const n = Number(opt.value);
+          const st = getRoundMirrorStats(n);
+          if (st.totalMirrors > 0) {
+            const splitTag = st.totalMirrors > 1 ? ` · ${st.totalMirrors} esp.` : "";
+            const regTag = st.regMirrors === st.totalMirrors
+              ? ` · ✓ ${st.regGames} jg reg.`
+              : ` · ${st.regGames}/${st.totalValGames} jg reg.`;
+            opt.textContent = `${n}ª Rodada${splitTag}${regTag}`;
+          } else {
+            opt.textContent = `${n}ª Rodada`;
+          }
+        });
+      }
+
+      const meta = bar.querySelector(".grb-meta");
+      if (meta && !meta.querySelector(".v85-round-reg-badge")) {
+        const st = getRoundMirrorStats(R);
+        const badge = document.createElement("span");
+        if (st.totalMirrors === 0) {
+          badge.className = "v85-round-reg-badge none";
+          badge.textContent = "Sem jogos validados";
+        } else if (st.regMirrors === st.totalMirrors) {
+          badge.className = "v85-round-reg-badge";
+          badge.textContent = `● ${st.regGames} jogo(s) reg.${st.totalMirrors > 1 ? ` (${st.regMirrors}/${st.totalMirrors} esp.)` : ""}`;
+        } else {
+          badge.className = "v85-round-reg-badge partial";
+          badge.textContent = `${st.regGames}/${st.totalValGames} jogo(s) reg.${st.totalMirrors > 1 ? ` (${st.regMirrors}/${st.totalMirrors} esp.)` : ""}`;
+        }
+        badge.title = "Jogos registrados por espelho nesta rodada";
+        meta.appendChild(badge);
+      }
+      return out;
+    };
+  }
+
+  // Envolve renderEspelhos para sempre enriquecer a barra de rodadas quebradas com status ● Registrado
+  function enrichSplitBarWithRegistration() {
+    const R = (typeof curRound === "function") ? curRound() : (Number(ui.rdRound) || 1);
+    const mirs = (state && Array.isArray(state.mirrors))
+      ? state.mirrors.filter(m => Number(m.round) === R)
+      : [];
+
+    if (ui.activeTab === "espelhos" && typeof getAvailableMirrorOptions === "function") {
+      const panel = document.getElementById("panel-espelhos");
+      const sb = panel ? panel.querySelector(".v83-split-bar") : null;
+      const rOpts = getAvailableMirrorOptions().filter(o => Number(o.round) === R);
+      if (sb && rOpts.length > 1) {
+        sb.innerHTML = `<span class="font-bold text-slate-600 mr-1">Rodada ${R} quebrada:</span>` +
+          rOpts.map(o => {
+            const isReg = mirs.some(m => m.type === o.type);
+            const dot = isReg ? `<span class="v85-reg-dot" title="Registrado"></span>` : "";
+            const txt = isReg ? ` · reg.` : ` · não reg.`;
+            return `<button type="button" class="${o.key === ui.selectedMirrorKey ? "active" : ""}" onclick="ui.selectedMirrorKey='${o.key}';renderEspelhos();renderGlobalRoundBar()">${escapeHtml(o.title)} (${o.matches.length}${txt})${dot}</button>`;
+          }).join("");
+      }
+    }
+  }
+
+  if (typeof renderEspelhos === "function") {
+    const _origRenderEspelhos = renderEspelhos;
+    renderEspelhos = function() {
+      const out = _origRenderEspelhos.apply(this, arguments);
+      enrichSplitBarWithRegistration();
+      return out;
+    };
+  }
+
+  if (typeof renderActiveTab === "function") {
+    const _origRenderActiveTab = renderActiveTab;
+    renderActiveTab = function() {
+      const out = _origRenderActiveTab.apply(this, arguments);
+      enrichSplitBarWithRegistration();
+      return out;
+    };
+  }
+
+  document.addEventListener("DOMContentLoaded", function() {
+    if (typeof renderGlobalRoundBar === "function") renderGlobalRoundBar();
+    enrichSplitBarWithRegistration();
+  });
+  if (typeof renderGlobalRoundBar === "function") renderGlobalRoundBar();
+  enrichSplitBarWithRegistration();
+})();
+</script>
+
+<script id="v86-mirror-mail-sync">
+(function(){
+  let _recipientsOpen = false;
+
+  function ensureDefaultAllRecipientsChecked() {
+    if (!ui.mail) return;
+    if (!ui.mail.sel || typeof ui.mail.sel !== "object") {
+      ui.mail.sel = {};
+    }
+    const hasAnyKey = Object.keys(ui.mail.sel).length > 0;
+    if (!hasAnyKey && Array.isArray(state.participants)) {
+      state.participants.forEach(p => { ui.mail.sel[p] = true; });
+    }
+  }
+
+  function getActiveMirrorRoundOpt() {
+    const opts = (typeof getAvailableMirrorOptions === "function") ? getAvailableMirrorOptions() : [];
+    const active = opts.find(o => o.key === ui.selectedMirrorKey) || opts[0] || null;
+    return { opts, active };
+  }
+
+  function getSelectedRecipientsCount() {
+    ensureDefaultAllRecipientsChecked();
+    const ps = Array.isArray(state.participants) ? state.participants : [];
+    const withEmail = ps.filter(p => typeof emailOk === "function" ? emailOk(state.emails?.[p]) : !!state.emails?.[p]);
+    const checked = ps.filter(p => !!ui.mail.sel?.[p]);
+    const checkedWithEmail = withEmail.filter(p => !!ui.mail.sel?.[p]);
+    return { total: ps.length, checkedCount: checked.length, emailableChecked: checkedWithEmail.length, missingEmail: ps.length - withEmail.length };
+  }
+
+  window.v86ToggleRecipientsDrawer = function() {
+    _recipientsOpen = !_recipientsOpen;
+    renderMirrorMailBox();
+  };
+
+  window.v86SetAllRecipients = function(checked) {
+    if (!ui.mail) return;
+    ui.mail.sel = {};
+    (state.participants || []).forEach(p => { ui.mail.sel[p] = !!checked; });
+    renderMirrorMailBox();
+  };
+
+  window.v86ToggleRecipient = function(name, checked) {
+    if (!ui.mail) return;
+    if (!ui.mail.sel) ui.mail.sel = {};
+    ui.mail.sel[name] = !!checked;
+    renderMirrorMailBox();
+  };
+
+  window.v86SendActiveMirrorMail = async function() {
+    const { active } = getActiveMirrorRoundOpt();
+    if (!active) {
+      toast("Selecione ou valide um espelho antes de enviar.", "warn");
+      return;
+    }
+    ensureDefaultAllRecipientsChecked();
+    if (typeof readMailForm === "function") readMailForm();
+
+    // Sincroniza campos da caixa de espelhos para ui.mail
+    const d1El = document.getElementById("v86-mail-d1");
+    const d2El = document.getElementById("v86-mail-d2");
+    const subEl = document.getElementById("v86-mail-subject");
+    const bodyEl = document.getElementById("v86-mail-body");
+    if (d1El) ui.mail.deadline1 = d1El.value;
+    if (d2El) ui.mail.deadline2 = d2El.value;
+    if (subEl) ui.mail.subject = subEl.value;
+    if (bodyEl) ui.mail.body = bodyEl.value;
+
+    // Marca apenas o espelho ativo e modo espelhos
+    ui.mirrorChecks = { [active.key]: true };
+    ui.mail.plan = false;
+    ui.mail.cons = false;
+    ui.mail.reg = false;
+    ui.mail.esp = true;
+
+    const rec = (typeof mailRecipients === "function") ? mailRecipients() : [];
+    if (!rec.length) {
+      toast("Nenhum apostador selecionado com e-mail válido.", "warn");
+      _recipientsOpen = true;
+      renderMirrorMailBox();
+      return;
+    }
+
+    if (typeof sendMailViaScript === "function") {
+      await sendMailViaScript();
+    } else if (typeof downloadMailAttachments === "function") {
+      await downloadMailAttachments();
+    }
+  };
+
+  function renderMirrorMailBox() {
+    if (ui.activeTab !== "espelhos") return;
+    const panel = document.getElementById("panel-espelhos");
+    if (!panel) return;
+    const { active } = getActiveMirrorRoundOpt();
+    if (!active) return;
+
+    ensureDefaultAllRecipientsChecked();
+    if (!ui.mail.template || ui.mail.template !== "espelhos") {
+      if (!ui.mail.subject || ui.mail.subject === MAIL_TEMPLATES?.classificacao?.subject) {
+        ui.mail.template = "espelhos";
+        ui.mail.subject = MAIL_TEMPLATES.espelhos.subject;
+        ui.mail.body = MAIL_TEMPLATES.espelhos.body;
+      }
+    }
+
+    const stats = getSelectedRecipientsCount();
+    const d1 = escapeHtml(ui.mail.deadline1 || "");
+    const d2 = escapeHtml(ui.mail.deadline2 || "");
+    const subj = escapeHtml(ui.mail.subject || MAIL_TEMPLATES.espelhos.subject);
+    const body = escapeHtml(ui.mail.body || MAIL_TEMPLATES.espelhos.body);
+
+    let box = document.getElementById("v86-mirror-mail-box");
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "v86-mirror-mail-box";
+      box.className = "v86-mail-box no-print";
+      panel.appendChild(box);
+    }
+
+    const recipientsHtml = _recipientsOpen ? `
+      <div class="v86-recipients-drawer">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-bold text-slate-800">
+            Apostadores selecionados: ${stats.checkedCount}/${stats.total} (${stats.emailableChecked} com e-mail válido)
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <button type="button" onclick="v86SetAllRecipients(true)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 font-semibold hover:bg-slate-100">Marcar todos</button>
+            <button type="button" onclick="v86SetAllRecipients(false)" class="px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-semibold hover:bg-rose-100">Desmarcar todos</button>
+          </div>
+        </div>
+        <div class="v86-recipients-grid">
+          ${(state.participants || []).map(p => {
+            const ok = typeof emailOk === "function" ? emailOk(state.emails?.[p]) : !!state.emails?.[p];
+            const chk = !!ui.mail.sel?.[p];
+            return `
+              <label class="flex items-center gap-2 p-2 rounded-xl bg-white border border-slate-200 text-xs cursor-pointer ${ok ? "" : "opacity-60"}">
+                <input type="checkbox" ${chk ? "checked" : ""} onchange="v86ToggleRecipient('${escapeHtml(p).replace(/'/g,"\'")}', this.checked)" />
+                <span class="min-w-0 flex-1">
+                  <span class="block font-semibold text-slate-800 truncate">${escapeHtml(p)}</span>
+                  <span class="block text-[10px] text-slate-500 truncate">${ok ? escapeHtml(state.emails[p]) : "sem e-mail"}</span>
+                </span>
+              </label>
+            `;
+          }).join("")}
+        </div>
+      </div>
+    ` : "";
+
+    box.innerHTML = `
+      <div class="v86-mail-head">
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">✉ Enviar Espelho por E-mail — ${escapeHtml(active.title)}</h3>
+          <p class="text-xs text-slate-500">Período, texto padrão e envio direto desta tela • ${stats.emailableChecked} destinatário(s) com e-mail</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="v86ToggleRecipientsDrawer()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-300 hover:bg-slate-200">
+            ${_recipientsOpen ? "▲ Ocultar apostadores" : "👥 Selecionar apostadores"} (${stats.checkedCount}/${stats.total})
+          </button>
+          <button type="button" onclick="v86SendActiveMirrorMail()" class="px-4 py-1.5 rounded-xl text-xs font-bold bg-blue-700 text-white hover:bg-blue-800 shadow-sm">
+            ✉ Enviar espelho por e-mail
+          </button>
+        </div>
+      </div>
+
+      <div class="v86-mail-grid">
+        <div>
+          <label for="v86-mail-d1" class="block text-xs font-bold text-slate-700 mb-1">Período / Prazo 1 (sem penalidade)</label>
+          <input id="v86-mail-d1" type="text" value="${d1}" placeholder="Ex: sexta, 29/01 às 18:00"
+            oninput="ui.mail.deadline1=this.value"
+            class="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white" />
+        </div>
+        <div>
+          <label for="v86-mail-d2" class="block text-xs font-bold text-slate-700 mb-1">Período / Prazo 2 (com penalidade)</label>
+          <input id="v86-mail-d2" type="text" value="${d2}" placeholder="Ex: sábado, 30/01 às 12:00"
+            oninput="ui.mail.deadline2=this.value"
+            class="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white" />
+        </div>
+      </div>
+
+      <div class="mb-2.5">
+        <label for="v86-mail-subject" class="block text-xs font-bold text-slate-700 mb-1">Assunto</label>
+        <input id="v86-mail-subject" type="text" value="${subj}"
+          oninput="ui.mail.subject=this.value"
+          class="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white" />
+      </div>
+
+      <div>
+        <label for="v86-mail-body" class="block text-xs font-bold text-slate-700 mb-1">Texto do e-mail</label>
+        <textarea id="v86-mail-body" rows="5"
+          oninput="ui.mail.body=this.value"
+          class="w-full p-2.5 rounded-xl border border-slate-300 text-xs bg-white">${body}</textarea>
+      </div>
+
+      ${recipientsHtml}
+      <div id="mail-status" class="hidden mt-3"></div>
+    `;
+  }
+
+  // Garante que todos os apostadores venham marcados por padrão também na aba E-mails e regulamento
+  if (typeof renderRegulamento === "function") {
+    const _origRenderReg = renderRegulamento;
+    renderRegulamento = function() {
+      ensureDefaultAllRecipientsChecked();
+      return _origRenderReg.apply(this, arguments);
+    };
+  }
+
+  if (typeof renderEspelhos === "function") {
+    const _origRenderEsp = renderEspelhos;
+    renderEspelhos = function() {
+      ensureDefaultAllRecipientsChecked();
+      const out = _origRenderEsp.apply(this, arguments);
+      renderMirrorMailBox();
+      return out;
+    };
+  }
+
+  document.addEventListener("DOMContentLoaded", function() {
+    ensureDefaultAllRecipientsChecked();
+    renderMirrorMailBox();
+  });
+})();
+</script>
+
+<script id="v87-round-locks-and-status">
+(function(){
+  function ensureRoundLocks() {
+    if (!state.roundLocks || typeof state.roundLocks !== "object") {
+      state.roundLocks = {};
+    }
+    return state.roundLocks;
+  }
+
+  function getRoundLock(round) {
+    const locks = ensureRoundLocks();
+    const cur = locks[round] || {};
+    return {
+      mirrorLocked: !!cur.mirrorLocked,
+      resultsLocked: !!cur.resultsLocked,
+      lockedAt: cur.lockedAt || ""
+    };
+  }
+
+  function hasPublishedResults(round) {
+    const rms = (state.matches || []).filter(m => Number(m.round) === Number(round));
+    return rms.some(m => m.scoreH !== null && m.scoreH !== "" && m.scoreH !== undefined && m.scoreA !== null && m.scoreA !== "" && m.scoreA !== undefined);
+  }
+
+  window.v87ToggleMirrorLock = function(round) {
+    const locks = ensureRoundLocks();
+    const cur = getRoundLock(round);
+    const next = !cur.mirrorLocked;
+    locks[round] = {
+      mirrorLocked: next,
+      resultsLocked: cur.resultsLocked,
+      lockedAt: next ? new Date().toLocaleString("pt-BR") : cur.lockedAt
+    };
+    saveState();
+    renderRoundStatusAndLocks();
+    toast(next ? `Espelho da ${round}ª rodada bloqueado.` : `Bloqueio do espelho da ${round}ª rodada removido.`, next ? "warn" : "ok");
+  };
+
+  window.v87ToggleResultsLock = function(round) {
+    const locks = ensureRoundLocks();
+    const cur = getRoundLock(round);
+    const next = !cur.resultsLocked;
+    locks[round] = {
+      mirrorLocked: next ? true : cur.mirrorLocked,
+      resultsLocked: next,
+      lockedAt: next ? new Date().toLocaleString("pt-BR") : cur.lockedAt
+    };
+    saveState();
+    renderRoundStatusAndLocks();
+    toast(next ? `${round}ª rodada bloqueada após emissão dos resultados.` : `Bloqueio pós-resultados da ${round}ª rodada removido.`, next ? "warn" : "ok");
+  };
+
+  function getCurrentRoundForActiveTab() {
+    if (ui.activeTab === "tabela") return Number(ui.selectedRoundTable) || 1;
+    if (ui.activeTab === "resultados") return Number(ui.selectedResultRound) || 1;
+    if (ui.activeTab === "apuracao") return Number(ui.selectedApuracaoRound) || 1;
+    if (ui.activeTab === "espelhos") {
+      const opts = (typeof getAvailableMirrorOptions === "function") ? getAvailableMirrorOptions() : [];
+      const active = opts.find(o => o.key === ui.selectedMirrorKey) || opts[0];
+      return active ? Number(active.round) : (Number(ui.selectedRoundTable) || 1);
+    }
+    if (ui.activeTab === "apostas") {
+      const mir = (state.mirrors || []).find(m => m.id === ui.selectedBetMirrorId);
+      return mir ? Number(mir.round) : (Number(ui.selectedRoundTable) || 1);
+    }
+    return (typeof getLastActiveRound === "function") ? getLastActiveRound() : 1;
+  }
+
+  function renderRoundStatusAndLocks() {
+    const mainEl = document.querySelector("main.no-print");
+    if (!mainEl) return;
+
+    const round = getCurrentRoundForActiveTab();
+    const lock = getRoundLock(round);
+    const rms = (state.matches || []).filter(m => Number(m.round) === Number(round));
+    const valCount = rms.filter(m => m.validated).length;
+    const scoreCount = rms.filter(m => m.scoreH !== null && m.scoreH !== "" && m.scoreH !== undefined && m.scoreA !== null && m.scoreA !== "" && m.scoreA !== undefined).length;
+    const mirCount = (state.mirrors || []).filter(m => Number(m.round) === Number(round)).length;
+    const regBetsCount = (state.mirrors || [])
+      .filter(m => Number(m.round) === Number(round))
+      .reduce((acc, m) => acc + Object.values(state.bets?.[m.id] || {}).filter(b => b && b.status && b.status !== "nao_enviou").length, 0);
+
+    let bar = document.getElementById("v87-round-status-bar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "v87-round-status-bar";
+      bar.className = "no-print";
+      const banner = document.getElementById("cloud-status-banner");
+      if (banner && banner.parentNode === mainEl) {
+        banner.insertAdjacentElement("afterend", bar);
+      } else {
+        mainEl.prepend(bar);
+      }
+    }
+
+    const roundSelectOpts = Array.from({ length: 38 }, (_, i) => i + 1)
+      .map(r => `<option value="${r}" ${r === round ? "selected" : ""}>${r}ª Rodada</option>`)
+      .join("");
+
+    bar.innerHTML = `
+      <div class="v87-status-pills">
+        <select aria-label="Rodada da barra de status" onchange="v87JumpRound(Number(this.value))" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white font-bold text-xs text-slate-900">
+          ${roundSelectOpts}
+        </select>
+        <span class="v87-pill ${valCount === 10 ? "ok" : "warn"}">Validados: ${valCount}/10</span>
+        <span class="v87-pill ${mirCount > 0 ? "ok" : ""}">Espelhos: ${mirCount}</span>
+        <span class="v87-pill ${regBetsCount > 0 ? "ok" : ""}">Apostas: ${regBetsCount}</span>
+        <span class="v87-pill ${scoreCount === 10 ? "ok" : scoreCount > 0 ? "warn" : ""}">Resultados: ${scoreCount}/10</span>
+        ${lock.mirrorLocked ? `<span class="v87-pill locked">🔒 Espelho bloqueado</span>` : ""}
+        ${lock.resultsLocked ? `<span class="v87-pill locked">⛔ Pós-resultados bloqueado</span>` : ""}
+      </div>
+      <div class="v87-lock-actions">
+        <button type="button" onclick="v87ToggleMirrorLock(${round})" class="v87-lock-btn ${lock.mirrorLocked ? "is-locked" : ""}">
+          ${lock.mirrorLocked ? "🔓 Desbloquear espelho" : "🔒 Bloquear espelho"}
+        </button>
+        <button type="button" onclick="v87ToggleResultsLock(${round})" class="v87-lock-btn ${lock.resultsLocked ? "is-locked" : ""}">
+          ${lock.resultsLocked ? "🔓 Desbloquear pós-resultados" : "⛔ Bloquear pós-resultados"}
+        </button>
+      </div>
+    `;
+
+    // Aplica bloqueio visual e operacional nas telas de Espelhos, Apostas e Resultados
+    applyLockStateToPanels(round, lock);
+  }
+
+  window.v87JumpRound = function(r) {
+    ui.selectedRoundTable = r;
+    ui.selectedResultRound = r;
+    ui.selectedApuracaoRound = r;
+    if (typeof renderActiveTab === "function") renderActiveTab();
+    renderRoundStatusAndLocks();
+  };
+
+  function applyLockStateToPanels(round, lock) {
+    const espPanel = document.getElementById("panel-espelhos");
+    if (espPanel) {
+      const oldB = espPanel.querySelector(".v87-locked-banner");
+      if (oldB) oldB.remove();
+      const sheet = espPanel.querySelector(".a4-sheet");
+      if (sheet) sheet.classList.toggle("v87-locked-controls", lock.mirrorLocked);
+      if (lock.mirrorLocked) {
+        const b = document.createElement("div");
+        b.className = "v87-locked-banner";
+        b.innerHTML = `<span>🔒 Espelho da <strong>${round}ª rodada</strong> está bloqueado para alterações/envios.</span><button type="button" onclick="v87ToggleMirrorLock(${round})" class="px-2.5 py-1 rounded-lg bg-white border border-rose-300 text-rose-800 text-xs font-bold">Desbloquear</button>`;
+        espPanel.prepend(b);
+      }
+    }
+
+    const resPanel = document.getElementById("panel-resultados");
+    if (resPanel) {
+      const oldB = resPanel.querySelector(".v87-locked-banner");
+      if (oldB) oldB.remove();
+      const lockedEffective = lock.resultsLocked;
+      const grid = resPanel.querySelector(".grid");
+      if (grid) grid.classList.toggle("v87-locked-controls", lockedEffective);
+      if (lockedEffective) {
+        const b = document.createElement("div");
+        b.className = "v87-locked-banner";
+        b.innerHTML = `<span>⛔ A <strong>${round}ª rodada</strong> está bloqueada após a emissão dos resultados.</span><button type="button" onclick="v87ToggleResultsLock(${round})" class="px-2.5 py-1 rounded-lg bg-white border border-rose-300 text-rose-800 text-xs font-bold">Desbloquear</button>`;
+        resPanel.prepend(b);
+      }
+    }
+
+    const betPanel = document.getElementById("panel-apostas");
+    if (betPanel) {
+      const oldB = betPanel.querySelector(".v87-locked-banner");
+      if (oldB) oldB.remove();
+      const lockedEffective = lock.mirrorLocked || lock.resultsLocked;
+      const grid = betPanel.querySelector(".grid");
+      if (grid) grid.classList.toggle("v87-locked-controls", lockedEffective);
+      if (lockedEffective) {
+        const reason = lock.resultsLocked ? "resultados já emitidos" : "espelho bloqueado";
+        const b = document.createElement("div");
+        b.className = "v87-locked-banner";
+        b.innerHTML = `<span>🔒 Apostas da <strong>${round}ª rodada</strong> bloqueadas (${reason}).</span>`;
+        betPanel.prepend(b);
+      }
+    }
+  }
+
+  // Bloqueia gravações diretas quando a rodada estiver bloqueada
+  if (typeof saveManualBet === "function") {
+    const _origSaveManualBet = saveManualBet;
+    saveManualBet = function() {
+      const mir = (state.mirrors || []).find(m => m.id === ui.selectedBetMirrorId);
+      const r = mir ? Number(mir.round) : (Number(ui.selectedRoundTable) || 1);
+      const lk = getRoundLock(r);
+      if (lk.mirrorLocked || lk.resultsLocked) {
+        toast(`A ${r}ª rodada está bloqueada para novas apostas.`, "warn");
+        return;
+      }
+      return _origSaveManualBet.apply(this, arguments);
+    };
+  }
+
+  if (typeof saveRoundResults === "function") {
+    const _origSaveRoundResults = saveRoundResults;
+    saveRoundResults = function(round) {
+      const lk = getRoundLock(round);
+      if (lk.resultsLocked) {
+        toast(`Resultados da ${round}ª rodada estão bloqueados. Desbloqueie para alterar.`, "warn");
+        return;
+      }
+      return _origSaveRoundResults.apply(this, arguments);
+    };
+  }
+
+  if (typeof ensureStateShape === "function") {
+    const _origEnsure = ensureStateShape;
+    ensureStateShape = function(s) {
+      const out = _origEnsure.apply(this, arguments);
+      if (!out.roundLocks || typeof out.roundLocks !== "object" || Array.isArray(out.roundLocks)) {
+        out.roundLocks = {};
+      }
+      return out;
+    };
+  }
+
+  if (typeof renderActiveTab === "function") {
+    const _origRenderActive = renderActiveTab;
+    renderActiveTab = function() {
+      const out = _origRenderActive.apply(this, arguments);
+      renderRoundStatusAndLocks();
+      return out;
+    };
+  }
+
+  document.addEventListener("DOMContentLoaded", function() {
+    ensureRoundLocks();
+    renderRoundStatusAndLocks();
+  });
 })();
 </script>
 </body>
