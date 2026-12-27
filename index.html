@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Bolão FBN — Brasileirão Série A 2027 (v78)</title>
+<title>Bolão FBN — Brasileirão Série A 2027 (v79)</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script>
 if(window.tailwind){
@@ -368,6 +368,45 @@ document.addEventListener('DOMContentLoaded',marcaTema);
   }
 </style>
 
+
+<style id="v79-login-mobile">
+@media (max-width: 767px) {
+  #login-overlay {
+    padding: 12px !important;
+    align-items: center !important;
+    justify-content: center !important;
+    overflow-y: auto !important;
+  }
+  #login-overlay > div {
+    max-width: 390px !important;
+    width: 100% !important;
+    border-radius: 22px !important;
+    max-height: calc(100dvh - 24px) !important;
+    overflow-y: auto !important;
+  }
+  #login-overlay > div > div:first-child {
+    padding: 14px 16px 12px 16px !important;
+  }
+  #login-overlay h2 { font-size: 16px !important; }
+  #login-form {
+    padding: 14px 16px 16px 16px !important;
+    gap: 10px !important;
+  }
+  #login-form input[type="text"],
+  #login-form input[type="password"],
+  #login-form input[type="url"] {
+    padding-top: 8px !important;
+    padding-bottom: 8px !important;
+    font-size: 14px !important;
+    min-height: 40px !important;
+  }
+  #login-form .space-y-1\.5 {
+    padding: 8px 10px !important;
+    font-size: 11px !important;
+  }
+}
+</style>
+
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -378,7 +417,7 @@ document.addEventListener('DOMContentLoaded',marcaTema);
       <div class="w-12 h-12 mx-auto mb-2 rounded-2xl bg-white/15 flex items-center justify-center text-2xl">🔐</div>
       <h2 class="text-lg font-bold tracking-tight">Bolão FBN — Brasileirão 2027</h2>
       <p class="text-xs text-white/80 mt-0.5">Acesso em nuvem • Login protegido</p>
-      <div id="login-version-badge" class="inline-flex items-center gap-1.5 mt-2 px-2.5 py-0.5 rounded-full bg-white/15 text-[11px] font-bold tracking-wide">v78</div>
+      <div id="login-version-badge" class="inline-flex items-center gap-1.5 mt-2 px-2.5 py-0.5 rounded-full bg-white/15 text-[11px] font-bold tracking-wide">v79</div>
     </div>
     <form id="login-form" onsubmit="event.preventDefault();doCloudLogin();" class="p-6 space-y-3.5 text-xs">
       <div>
@@ -6392,7 +6431,7 @@ function buildGoogleSitesStandingsHtml() {
 
 <script>
 (()=>{
-const V="v78";
+const V="v79";
 function injectTopVersionBadge(){
   const hdr=document.querySelector("header.no-print > div:first-child");
   if(!hdr) return;
@@ -7110,6 +7149,10 @@ async function doCloudLogin() {
     showLoginError("Preencha usuário, senha e token do Drive.");
     return;
   }
+  if (typeof isAllowedAppsScriptUrl === "function" && !isAllowedAppsScriptUrl(url)) {
+    showLoginError("URL do Apps Script inválida. Use uma URL HTTPS de script.google.com.");
+    return;
+  }
   showLoginError("");
   if (btn) { btn.disabled = true; btn.textContent = "Autenticando na nuvem..."; }
 
@@ -7124,9 +7167,13 @@ async function doCloudLogin() {
       throw new Error(data?.error || "Usuário, senha ou token inválidos.");
     }
 
+    if (!data.sessionToken || !data.user) {
+      throw new Error("Resposta de autenticação incompleta do servidor.");
+    }
     _auth.sessionToken = data.sessionToken;
     _auth.user = data.user;
     _auth.loggedIn = true;
+    if (typeof _securityPatch !== "undefined") _securityPatch.runtimePassword = "";
 
     // Salva preferências no navegador apenas se o usuário marcou as opções
     const prefs = getAuthPrefs();
