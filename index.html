@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Bolão FBN — Brasileirão Série A 2027 (v76)</title>
+<title>Bolão FBN — Brasileirão Série A 2027 (v78)</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script>
 if(window.tailwind){
@@ -378,7 +378,7 @@ document.addEventListener('DOMContentLoaded',marcaTema);
       <div class="w-12 h-12 mx-auto mb-2 rounded-2xl bg-white/15 flex items-center justify-center text-2xl">🔐</div>
       <h2 class="text-lg font-bold tracking-tight">Bolão FBN — Brasileirão 2027</h2>
       <p class="text-xs text-white/80 mt-0.5">Acesso em nuvem • Login protegido</p>
-      <div id="login-version-badge" class="inline-flex items-center gap-1.5 mt-2 px-2.5 py-0.5 rounded-full bg-white/15 text-[11px] font-bold tracking-wide">v71</div>
+      <div id="login-version-badge" class="inline-flex items-center gap-1.5 mt-2 px-2.5 py-0.5 rounded-full bg-white/15 text-[11px] font-bold tracking-wide">v78</div>
     </div>
     <form id="login-form" onsubmit="event.preventDefault();doCloudLogin();" class="p-6 space-y-3.5 text-xs">
       <div>
@@ -2792,7 +2792,6 @@ function getParticipantUploadLink(participantName) {
   });
   if (apiBase) params.set("api", apiBase);
   return `${pageBase}?${params.toString()}`;
-}${sep}page=upload&year=2027&round=${encodeURIComponent(o.round)}&type=${encodeURIComponent(o.type)}&p=${encodeURIComponent(participantName || "")}&refs=${encodeURIComponent(refs)}`;
 }
 
 async function fetchPendingUploads(silent = false) {
@@ -6390,6 +6389,31 @@ function buildGoogleSitesStandingsHtml() {
   </div>
   <div class="foot">Atualizado em ${escapeHtml(updatedAt)} • Bolão FBN 2027</div>
 </div>
+
+<script>
+(()=>{
+const V="v78";
+function injectTopVersionBadge(){
+  const hdr=document.querySelector("header.no-print > div:first-child");
+  if(!hdr) return;
+  let badge=document.getElementById("top-version-badge");
+  if(!badge){
+    badge=document.createElement("span");
+    badge.id="top-version-badge";
+    badge.title="Versão do aplicativo";
+    badge.className="ml-auto px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-[10px] font-mono font-semibold text-slate-500 select-none";
+    hdr.appendChild(badge);
+  }
+  badge.textContent=V;
+  const lb=document.getElementById("login-version-badge");
+  if(lb) lb.textContent=V;
+}
+document.addEventListener("DOMContentLoaded",injectTopVersionBadge);
+const _origRender=renderActiveTab;
+renderActiveTab=function(){const r=_origRender.apply(this,arguments);injectTopVersionBadge();return r;};
+injectTopVersionBadge();
+})();
+</script>
 </body>
 </html>`;
 }
@@ -10246,7 +10270,7 @@ renderPendingUploadsBox = function() {
 
 // ===================== CENTRAL DE CONFIGURAÇÕES NA NUVEM (SOMENTE ADMIN) =====================
 function openCloudAdminConfigModal_v65() {
-  if (!_auth || !_auth.loggedIn || !_auth.user || _auth.user.role !== "admin") {
+  if (!_auth || !_auth.loggedIn || !_auth.user || (typeof isAdminUser_v71 === "function" ? !isAdminUser_v71() : _auth.user.role !== "admin")) {
     toast("Acesso restrito a administradores.", "err");
     return;
   }
@@ -10584,6 +10608,9 @@ async function adminSetUserRole_v67(userId, username, nextRole) {
         }
         if (typeof recordOperatorActivity_ === "function") {
           recordOperatorActivity_("set_user_role", username, `Alterou perfil de ${username} para ${cleanRole}.`);
+        }
+        if (Array.isArray(_auth.usersCache)) {
+          _auth.usersCache = _auth.usersCache.map(u => ((u.id && String(u.id) === String(userId)) || normStr(u.username) === normStr(username)) ? { ...u, role: cleanRole } : u);
         }
         toast(`Perfil de "${username}" atualizado para ${cleanRole === "admin" ? "Administrador" : "Operador"}!`, "ok");
         await loadAdminUsers();
@@ -10960,7 +10987,7 @@ renderActiveTab = function() {
 
 
 // ===================== v71: CONFIG ADMIN UNIFICADAS, AVISOS GLOBAIS & VERSÃO NO LOGIN =====================
-const APP_VERSION_LABEL_V71 = "v71";
+const APP_VERSION_LABEL_V71 = "v78";
 
 function isAdminUser_v71() {
   if (!_auth || !_auth.loggedIn || !_auth.user) return false;
@@ -11277,7 +11304,14 @@ painel();
 </script>
 <script>
 (()=>{
-const adm=()=>/^admin/.test(normStr(_auth?.user?.role))||(_auth?.usersCache||[]).some(u=>normStr(u.username)===normStr(_auth?.user?.username)&&/^admin/.test(normStr(u.role)));
+const adm=()=>{
+  const u=_auth?.user;
+  if(!u) return false;
+  if(/^admin/.test(normStr(u.role||u.perfil||""))) return true;
+  if(u.isAdmin===true) return true;
+  const cached=Array.isArray(_auth?.usersCache)?_auth.usersCache:[];
+  return cached.some(c=>((c.id&&u.id&&String(c.id)===String(u.id))||normStr(c.username)===normStr(u.username))&&/^admin/.test(normStr(c.role||c.perfil||"")));
+};
 isAdminUser_v68=isAdminUser_v71=()=>!!(_auth?.loggedIn&&adm());
 const W={c:WA_MSG_TEMPLATE_KEY,s:WA_STANDINGS_MSG_TEMPLATE_KEY};
 const ls=k=>{try{return localStorage.getItem(k)||""}catch(e){return ""}};
@@ -11313,7 +11347,7 @@ function botoes(){
  if(ref&&isAdminUser_v71())ref.insertAdjacentHTML('beforebegin','<button id="cfg-drawer" onclick="closeMobileDrawer();abrirConfig()" class="px-3 py-2 rounded-xl bg-slate-800 text-white text-left">⚙️ Configurações</button>');
  ensureAdminSettingsButton_v71();const h=document.getElementById('admin-settings-hdr-btn');if(h){h.onclick=()=>abrirConfig();h.textContent="⚙️ Configurações"}}
 for(const n of ['updateAccountHeaderBadge','renderActiveTab','openMobileDrawer']){const o=window[n];window[n]=(...a)=>{if(n==='renderActiveTab')compartilhado();const x=o(...a);botoes();return x}}
-applyLoginVersionBadge_v71=()=>{const b=document.getElementById('login-version-badge');if(b)b.textContent="v73";const h=document.querySelector('#login-overlay h2');if(h)h.textContent="Bolão FBN — Brasileirão 2027 (v73)"};
+applyLoginVersionBadge_v71=()=>{const b=document.getElementById('login-version-badge');if(b)b.textContent="v78";const h=document.querySelector('#login-overlay h2');if(h)h.textContent="Bolão FBN — Brasileirão 2027 (v78)"};
 applyLoginVersionBadge_v71();
 
 const P=(t,h,aba)=>`<details class="border rounded-xl p-3"><summary class="font-bold text-sm">${t}</summary><div class="mt-2 space-y-1">${h}${aba?`<button onclick="closeModal();switchTab('${aba}')" class="px-3 py-2 rounded-lg bg-blue-700 text-white">Ir para lá</button>`:''}</div></details>`;
@@ -11675,9 +11709,23 @@ renderFloatingRoundProgress_v66=function(){$("floating-round-progress")?.remove(
 {const o=updateCloudBanner;updateCloudBanner=function(){
   const x=o.apply(this,arguments);
   const el=$("cloud-status-banner"),g=_gdriveState;
-  const ok=_auth?.loggedIn&&g.loadedFromCloud&&!g.lastError&&!g.dirty&&!(g.remoteRev>g.rev);
-  if(el)el.classList.toggle("hidden",!!ok);
-  const [tone,txt]=cloudInfo();document.querySelectorAll(".rd-cloud").forEach(b=>{b.className="rd-cloud "+tone;b.textContent=txt});
+  const [tone,txt]=cloudInfo();
+  if(el){
+    el.classList.remove("hidden");
+    const revTxt=g.rev?`r${g.rev}`:"—";
+    const syncTxt=g.lastSyncAt?` • ${E(g.lastSyncAt)}`:"";
+    const bkpTxt=g.lastBackupName?` • Bkp: <code>${E(g.lastBackupName)}</code>`:"";
+    const isErr=!!g.lastError;
+    const isDirty=!!g.dirty;
+    const isNewer=g.remoteRev>g.rev;
+    el.className="mb-4 px-3 py-2 rounded-2xl border text-xs flex flex-wrap items-center justify-between gap-2 shadow-sm "+
+      (isErr?"border-rose-300 bg-rose-50 text-rose-900":isNewer?"border-blue-300 bg-blue-50 text-blue-900":isDirty?"border-amber-300 bg-amber-50 text-amber-900":"border-emerald-200 bg-emerald-50/80 text-emerald-950");
+    el.innerHTML=`<div class="flex flex-wrap items-center gap-2"><span>☁️ <strong>${E(txt)}</strong></span><span class="px-2 py-0.5 rounded-full bg-white/80 border border-current/20 font-mono text-[10px]">${revTxt}</span><span class="text-[11px] opacity-80">${syncTxt}${bkpTxt}</span></div>`+
+      `<div class="flex items-center gap-1.5"><button type="button" onclick="checkCloudUpdate(false)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-800 font-semibold hover:bg-slate-100">🔄 Checar</button>`+
+      (isDirty?`<button type="button" onclick="pushToGoogleDrive(true,false,false)" class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-semibold hover:bg-emerald-800">⬆ Salvar</button>`:``)+
+      `<button type="button" onclick="openGoogleDriveSyncModal()" class="px-2.5 py-1 rounded-lg bg-slate-800 text-white font-semibold hover:bg-slate-900">Drive</button></div>`;
+  }
+  document.querySelectorAll(".rd-cloud").forEach(b=>{b.className="rd-cloud "+tone;b.textContent=txt});
   return x}}
 
 // ---- navegação ----
@@ -11846,7 +11894,7 @@ window.abrirConfig=function(){
   const x=o.apply(this,arguments);toast("Configurações salvas para todos.","ok");return x}}
 abrirRegras=openAdminGeneralSettingsModal_v71=openCloudAdminConfigModal_v65=function(){return abrirConfig()};
 
-applyLoginVersionBadge_v71=()=>{const b=$("login-version-badge");if(b)b.textContent="v76";const h=document.querySelector("#login-overlay h2");if(h)h.textContent="Bolão FBN — Brasileirão 2027"};
+applyLoginVersionBadge_v71=()=>{const b=$("login-version-badge");if(b)b.textContent="v77";const h=document.querySelector("#login-overlay h2");if(h)h.textContent="Bolão FBN — Brasileirão 2027 (v77)"};
 applyLoginVersionBadge_v71();
 ui.activeTab="inicio";switchTab("inicio");updateCloudBanner();
 })();
